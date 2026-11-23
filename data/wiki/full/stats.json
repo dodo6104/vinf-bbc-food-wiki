@@ -1,0 +1,15 @@
+{
+  "dump": "/data/wiki/enwiki-20261101-pages-articles-multistream.xml.bz2",
+  "partitions": 806,
+  "articles": 7259919,
+  "redirects": 12097295,
+  "food_pages": 17144,
+  "food_pages_with_infobox": 7470,
+  "aliases": 70182,
+  "aliases_by_source": {
+    "redirect": 48397,
+    "alternate_name": 5314,
+    "title": 16471
+  },
+  "seconds": 2513.1
+}

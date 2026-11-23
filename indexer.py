@@ -1,3 +1,8 @@
+"""Own inverted index (part 1): term -> [[doc_id, tf], ...] + document lengths.
+
+Built once from data/recipes.tsv into data/search_index.json and only loaded for searching.
+Score: sum over query terms of tf(t, d) / doc_len(d) * idf(t), with three idf variants.
+"""
 import re
 import csv
 import json
@@ -37,6 +42,7 @@ def strip_accents(text):
 
 
 def singular(word):
+    """Simple English plural -> singular (berries -> berry, tomatoes -> tomato, eggs -> egg)."""
     if len(word) <= 3 or not word.isalpha():
         return word
     if word.endswith("ies") and len(word) > 4:
@@ -57,6 +63,8 @@ def join_free(m):
 
 
 def tokenize(text, keep_numbers=True):
+    """Text -> terms: no accents, lowercase, "without X" / "X-free" -> x_free,
+    no stopwords and units, singular forms."""
     text = strip_accents(text).lower().replace("’", "'").replace("‘", "'")
     text = RE_WITHOUT.sub(r"\1 free", text.replace("_", " "))
     text = RE_FREE.sub(join_free, text)
@@ -77,6 +85,7 @@ def tokenize(text, keep_numbers=True):
 
 
 def document_tokens(row):
+    # a field with weight w is repeated w times (name has weight 3)
     tokens = []
     for field, (weight, keep_numbers) in FIELDS.items():
         tokens += tokenize(row.get(field, ""), keep_numbers) * weight
@@ -84,6 +93,7 @@ def document_tokens(row):
 
 
 def minutes(duration):
+    """ISO 8601 duration PT1H30M -> 90 (None if missing)."""
     m = RE_DURATION.match(duration or "")
     if not m or not any(m.groups()):
         return None
@@ -117,12 +127,12 @@ def build_index(tsv_path=RECIPES_TSV, index_path=SEARCH_INDEX_FILE):
     with open(index_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
-    print("dokumentov:", len(docs))
-    print("termov v slovniku:", len(index))
-    print("tokenov spolu:", sum(doc_len))
-    print("postingov:", sum(len(p) for p in index.values()))
-    print(f"cas: {time.time() - start:.1f} s")
-    print("index ulozeny:", index_path)
+    print("documents:", len(docs))
+    print("terms in the dictionary:", len(index))
+    print("tokens:", sum(doc_len))
+    print("postings:", sum(len(p) for p in index.values()))
+    print(f"time: {time.time() - start:.1f} s")
+    print("index saved:", index_path)
 
 
 def load_index(index_path=SEARCH_INDEX_FILE):
@@ -135,13 +145,21 @@ def idf_classic(N, df):
 
 
 def idf_prob(N, df):
+    # probabilistic (Robertson-Sparck Jones) idf, 0 for terms in more than half of the documents
     return max(0.0, math.log((N - df + 0.5) / (df + 0.5)))
 
 
-IDF = {"classic": idf_classic, "prob": idf_prob}
+def idf_smooth(N, df):
+    # smoothed idf: strictly positive, so even a term in every document keeps a small weight
+    # (replaces probabilistic idf, which is not allowed as one of the two required methods)
+    return math.log(1 + N / df)
+
+
+IDF = {"classic": idf_classic, "prob": idf_prob, "smooth": idf_smooth}
 
 
 def search(data, query, method="classic", top=10, max_time=None, serves=None):
+    """Ranked search -> [(score, doc_id), ...]; optional filters on total time and servings."""
     N, index, doc_len, docs = data["N"], data["index"], data["doc_len"], data["docs"]
     idf = IDF[method]
 
@@ -183,28 +201,31 @@ COMPARE_QUERIES = [
 ]
 
 
-def compare(data, queries=COMPARE_QUERIES, top=10):
+def compare(data, queries=COMPARE_QUERIES, top=10, methods=("classic", "smooth")):
+    """Print idf of every query term and the top results of two idf methods side by side."""
     N, index = data["N"], data["index"]
+    a_name, b_name = methods
+    a_idf, b_idf = IDF[a_name], IDF[b_name]
     for query in queries:
         print("=" * 100)
-        print(f"DOPYT: {query}")
-        print(f"{'term':<15}{'df':>7}{'classic':>10}{'prob':>10}")
+        print(f"QUERY: {query}")
+        print(f"{'term':<15}{'df':>7}{a_name:>10}{b_name:>10}")
         for term in dict.fromkeys(tokenize(query)):
             df = len(index.get(term, []))
             if df:
-                print(f"{term:<15}{df:>7}{idf_classic(N, df):>10.3f}{idf_prob(N, df):>10.3f}")
+                print(f"{term:<15}{df:>7}{a_idf(N, df):>10.3f}{b_idf(N, df):>10.3f}")
             else:
                 print(f"{term:<15}{0:>7}{'-':>10}{'-':>10}")
 
-        a = search(data, query, "classic", top)
-        b = search(data, query, "prob", top)
-        print(f"\n{'#':<3}{'classic':<48}{'prob':<48}")
+        a = search(data, query, a_name, top)
+        b = search(data, query, b_name, top)
+        print(f"\n{'#':<3}{a_name:<48}{b_name:<48}")
         for rank in range(max(len(a), len(b))):
             left = data["docs"][a[rank][1]]["name"][:45] if rank < len(a) else ""
             right = data["docs"][b[rank][1]]["name"][:45] if rank < len(b) else ""
             print(f"{rank + 1:<3}{left:<48}{right:<48}")
         overlap = len({d for _, d in a} & {d for _, d in b})
-        print(f"\nspolocnych vysledkov v top {top}: {overlap}")
+        print(f"\ncommon results in top {top}: {overlap}")
 
 
 if __name__ == "__main__":

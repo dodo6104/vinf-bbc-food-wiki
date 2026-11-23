@@ -1,3 +1,9 @@
+"""REGEX extraction of recipes from the downloaded BBC Food HTML -> data/recipes.tsv.
+
+Visible HTML is used for what is shown on the page (name, author, ingredients, method, ...),
+the schema.org JSON-LD block only for fields that are not shown (category, cuisine, keywords,
+dates, ISO durations like PT30M).
+"""
 import os
 import re
 import csv
@@ -7,7 +13,7 @@ import html as htmlmod
 
 from config import RECIPES_DIR, RECIPES_TSV
 
-JS = r'"((?:[^"\\]|\\.)*)"'
+JS = r'"((?:[^"\\]|\\.)*)"'  # a JSON string value (with escaped quotes)
 
 RE_LD = re.compile(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', re.S)
 
@@ -43,8 +49,8 @@ RE_SPACE_PUNCT = re.compile(r'\s+([,.;:!?)])|(\()\s+')
 
 
 def fix_encoding(text):
-    """Opravi HTML stiahnute so zlym kodovanim (Â½ -> ½, â€“ -> –).
-    Ak text uz je spravne, encode('latin-1') zlyha a vrati sa povodny."""
+    """Fix HTML downloaded with a wrong encoding (Â½ -> ½, â€“ -> –).
+    If the text is already correct, encode('latin-1') fails and the original is returned."""
     try:
         return text.encode("latin-1").decode("utf-8")
     except (UnicodeEncodeError, UnicodeDecodeError):
@@ -59,6 +65,7 @@ def unjson(s):
 
 
 def clean(text):
+    """HTML fragment -> plain text (tags removed, entities decoded, spaces normalized)."""
     text = RE_INLINE_TAG.sub("", text)
     text = RE_TAG.sub(" ", text)
     text = htmlmod.unescape(text)
@@ -71,6 +78,7 @@ def first(regex, text, group=1):
 
 
 def html_list(regex, text):
+    """Find a block with `regex`, then return the cleaned text of every <li> in it."""
     m = regex.search(text)
     if not m:
         return []
@@ -82,6 +90,7 @@ def uniq(items):
 
 
 def extract(page_html):
+    """One recipe page -> dict with all extracted fields."""
     ld = " ".join(RE_LD.findall(page_html))
 
     rating = RE_RATING.search(page_html)
@@ -125,12 +134,13 @@ FIELDS = [
 
 
 def to_row(data):
+    # lists are joined with " | " into one TSV cell
     return [" | ".join(data[f]) if isinstance(data[f], list) else data[f] for f in FIELDS]
 
 
 def build_tsv(recipes_dir=RECIPES_DIR, tsv_path=RECIPES_TSV):
     files = sorted(f for f in os.listdir(recipes_dir) if f.endswith(".html"))
-    print(f"Spracuvam {len(files)} receptov z {recipes_dir}")
+    print(f"Processing {len(files)} recipes from {recipes_dir}")
 
     with open(tsv_path, "w", encoding="utf-8", newline="") as out:
         writer = csv.writer(out, delimiter="\t")
@@ -153,7 +163,7 @@ def build_tsv(recipes_dir=RECIPES_DIR, tsv_path=RECIPES_TSV):
             if n % 500 == 0:
                 print(f"  {n}/{len(files)}")
 
-    print("TSV ulozene:", tsv_path)
+    print("TSV saved:", tsv_path)
 
 
 if __name__ == "__main__":

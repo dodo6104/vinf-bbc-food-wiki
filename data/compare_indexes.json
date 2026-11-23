@@ -1,0 +1,304 @@
+{
+  "old_load_ms": 564,
+  "new_load_ms": 819,
+  "queries": [
+    {
+      "query": "Slow cooker chicken dishes rated above 4",
+      "old_classic_ms": 3.9,
+      "old_classic": [
+        "Slow cooker butter chicken",
+        "Slow cooker macaroni cheese",
+        "Slow cooker roast chicken",
+        "Slow cooker chicken cacciatore",
+        "Slow cooker barbecue-style pork chops"
+      ],
+      "old_smooth_ms": 2.7,
+      "old_smooth": [
+        "Slow cooker butter chicken",
+        "Slow cooker macaroni cheese",
+        "Slow cooker roast chicken",
+        "Slow cooker chicken cacciatore",
+        "Slow cooker honey and garlic chicken"
+      ],
+      "lucene_query": "Slow cooker chicken dishes rated above 4",
+      "lucene_notes": [
+        "rating >= 4"
+      ],
+      "lucene_ms": 144.2,
+      "lucene_hits": 1219,
+      "lucene": [
+        "Slow cooker chicken curry  [wiki: Chicken curry]",
+        "Slow cooker butter chicken  [wiki: Butter chicken]",
+        "Slow cooker paprika chicken  [wiki: Chicken paprikash]",
+        "Slow cooker chicken soup  [wiki: Chicken soup]",
+        "Slow cooker roast chicken  [wiki: Roast chicken]"
+      ]
+    },
+    {
+      "query": "Slow cooker chicken dishes with prep time under 20 minutes",
+      "old_classic_ms": 10.0,
+      "old_classic": [
+        "Slow cooker butter chicken",
+        "Slow cooker macaroni cheese",
+        "Slow cooker roast chicken",
+        "Slow cooker chicken cacciatore",
+        "Slow cooker barbecue-style pork chops"
+      ],
+      "old_smooth_ms": 10.2,
+      "old_smooth": [
+        "Slow cooker butter chicken",
+        "Slow cooker macaroni cheese",
+        "Slow cooker roast chicken",
+        "Slow cooker chicken cacciatore",
+        "Slow cooker honey and garlic chicken"
+      ],
+      "lucene_query": "Slow cooker chicken dishes with prep time under 20 minutes",
+      "lucene_notes": [
+        "prep_minutes <= 20"
+      ],
+      "lucene_ms": 15.7,
+      "lucene_hits": 0,
+      "lucene": []
+    },
+    {
+      "query": "French chicken dishes with mushrooms and wine",
+      "old_classic_ms": 5.6,
+      "old_classic": [
+        "Wild mushroom soup",
+        "Creamy mushroom sauce",
+        "Leftover chicken and mushroom risotto",
+        "Chicken and mushroom casserole",
+        "French dressing"
+      ],
+      "old_smooth_ms": 5.0,
+      "old_smooth": [
+        "Wild mushroom soup",
+        "Leftover chicken and mushroom risotto",
+        "Creamy mushroom sauce",
+        "Chicken and mushroom casserole",
+        "French dressing"
+      ],
+      "lucene_query": "French chicken dishes with mushrooms and wine",
+      "lucene_notes": [
+        "french: cuisine french OR origin France"
+      ],
+      "lucene_ms": 51.2,
+      "lucene_hits": 275,
+      "lucene": [
+        "Poached chicken in white wine",
+        "Creamy mushroom sauce  [wiki: Mushroom sauce]",
+        "Chicken chasseur for a crowd  [wiki: Chicken chasseur]",
+        "Stuffed chicken legs with mushrooms and cheese  [wiki: Chicken as food]",
+        "Slow cooker chicken chasseur  [wiki: Chicken chasseur]"
+      ]
+    },
+    {
+      "query": "poulet chasseur",
+      "old_classic_ms": 0.1,
+      "old_classic": [
+        "Slow cooker chicken chasseur",
+        "Chicken chasseur for a crowd",
+        "Chicken chasseur",
+        "Poulet sauté au vinaigre",
+        "Roast chicken with waffles"
+      ],
+      "old_smooth_ms": 0.0,
+      "old_smooth": [
+        "Slow cooker chicken chasseur",
+        "Chicken chasseur for a crowd",
+        "Chicken chasseur",
+        "Poulet sauté au vinaigre",
+        "Roast chicken with waffles"
+      ],
+      "lucene_query": "poulet chasseur",
+      "lucene_notes": [],
+      "lucene_ms": 15.9,
+      "lucene_hits": 22,
+      "lucene": [
+        "Chicken chasseur  [wiki: Chicken chasseur]",
+        "Slow cooker chicken chasseur  [wiki: Chicken chasseur]",
+        "Chicken chasseur for a crowd  [wiki: Chicken chasseur]",
+        "Hunter's chicken  [wiki: Chicken chasseur]",
+        "Poulet sauté au vinaigre"
+      ]
+    },
+    {
+      "query": "chicken chasseur",
+      "old_classic_ms": 1.5,
+      "old_classic": [
+        "Slow cooker chicken chasseur",
+        "Chicken chasseur for a crowd",
+        "Chicken chasseur",
+        "Romesco chicken one-pot stew",
+        "Chicken skewers"
+      ],
+      "old_smooth_ms": 0.9,
+      "old_smooth": [
+        "Slow cooker chicken chasseur",
+        "Chicken chasseur for a crowd",
+        "Chicken chasseur",
+        "Romesco chicken one-pot stew",
+        "Chicken skewers"
+      ],
+      "lucene_query": "--like-dish chicken chasseur",
+      "lucene_notes": [
+        "main ingredients of Chicken chasseur: Chicken, mushrooms, tomatoes, onions, shallots, wine"
+      ],
+      "lucene_ms": 38.0,
+      "lucene_hits": 1403,
+      "lucene": [
+        "Love in a transit (coq au vin)",
+        "Beef bourguignon  [wiki: Beef bourguignon]",
+        "Beef stroganoff and rice  [wiki: Beef Stroganoff]",
+        "Chicken chasseur  [wiki: Chicken chasseur]",
+        "Coq au vin pie  [wiki: Pie]"
+      ]
+    },
+    {
+      "query": "chocolate cake without eggs",
+      "old_classic_ms": 4.3,
+      "old_classic": [
+        "Easy chocolate cake",
+        "Rich chocolate almond cake",
+        "Cherry and chocolate mug cake",
+        "Fudgy chocolate cake",
+        "Easy chocolate loaf cake"
+      ],
+      "old_smooth_ms": 4.0,
+      "old_smooth": [
+        "Easy chocolate cake",
+        "Rich chocolate almond cake",
+        "Cherry and chocolate mug cake",
+        "Easy chocolate loaf cake",
+        "Fudgy chocolate cake"
+      ],
+      "lucene_query": "chocolate cake without eggs",
+      "lucene_notes": [
+        "NOT ingredients/name: eggs"
+      ],
+      "lucene_ms": 37.6,
+      "lucene_hits": 724,
+      "lucene": [
+        "Vegan chocolate cake  [wiki: Chocolate cake]",
+        "Eggless chocolate cake  [wiki: Chocolate cake]",
+        "Dark and sumptuous chocolate cake  [wiki: Chocolate cake]",
+        "Sticky chocolate cake  [wiki: Chocolate cake]",
+        "Chocolate biscuit cake  [wiki: Biscuit cake]"
+      ]
+    },
+    {
+      "query": "vegan pasta",
+      "old_classic_ms": 1.6,
+      "old_classic": [
+        "Creamy chargrilled pepper and mushroom pasta",
+        "Gochujang pasta",
+        "Vegan creamy mushroom pasta",
+        "Bacon and kale pasta",
+        "Sicilian pasta with tomatoes, garlic and almonds"
+      ],
+      "old_smooth_ms": 1.0,
+      "old_smooth": [
+        "Creamy chargrilled pepper and mushroom pasta",
+        "Gochujang pasta",
+        "Vegan creamy mushroom pasta",
+        "Bacon and kale pasta",
+        "Vegan carbonara"
+      ],
+      "lucene_query": "vegan pasta",
+      "lucene_notes": [
+        "diet = vegan"
+      ],
+      "lucene_ms": 19.7,
+      "lucene_hits": 73,
+      "lucene": [
+        "Gochujang pasta  [wiki: Pasta]",
+        "Vegan creamy mushroom pasta  [wiki: Pasta]",
+        "Courgette and pea pasta  [wiki: Pasta]",
+        "Pepper, tomato and basil pasta  [wiki: Pasta]",
+        "Creamy chargrilled pepper and mushroom pasta  [wiki: Pasta]"
+      ]
+    },
+    {
+      "query": "garlic butter prawns",
+      "old_classic_ms": 108.8,
+      "old_classic": [
+        "Prawns with garlic butter",
+        "Spanish garlic prawns",
+        "Zesty chilli tiger prawns",
+        "Miso prawns with coriander",
+        "Sautéed giant prawns with garlic and chilli"
+      ],
+      "old_smooth_ms": 3.7,
+      "old_smooth": [
+        "Prawns with garlic butter",
+        "Spanish garlic prawns",
+        "Zesty chilli tiger prawns",
+        "Miso prawns with coriander",
+        "Sautéed giant prawns with garlic and chilli"
+      ],
+      "lucene_query": "garlic butter prawns",
+      "lucene_notes": [],
+      "lucene_ms": 31.7,
+      "lucene_hits": 1159,
+      "lucene": [
+        "Spanish garlic prawns  [wiki: Garlic]",
+        "Garlic and chilli prawns  [wiki: Garlic]",
+        "Prawns with garlic butter",
+        "Golden fragrant prawns and garlic greens  [wiki: Garlic]",
+        "Chilli and garlic prawns with a herb salad  [wiki: Garlic]"
+      ]
+    },
+    {
+      "query": "mary berry scones",
+      "old_classic_ms": 0.9,
+      "old_classic": [
+        "Mary Berry's scones",
+        "Plain scones with jam and cream",
+        "Sultana scones",
+        "Easy scones",
+        "Crab scones"
+      ],
+      "old_smooth_ms": 0.7,
+      "old_smooth": [
+        "Mary Berry's scones",
+        "Plain scones with jam and cream",
+        "Sultana scones",
+        "Easy scones",
+        "Mary Berry's celeriac remoulade"
+      ],
+      "lucene_query": "mary berry scones",
+      "lucene_notes": [],
+      "lucene_ms": 30.1,
+      "lucene_hits": 1113,
+      "lucene": [
+        "Mary Berry's scones  [wiki: Scone]",
+        "Mary Berry's drop scones  [wiki: Pancake]",
+        "Mary Berry's pavlova  [wiki: Pavlova]",
+        "Mary Berry’s trifle  [wiki: Trifle]",
+        "Mary Berry's stuffing  [wiki: Stuffing]"
+      ]
+    },
+    {
+      "query": "chiken currry",
+      "old_classic_ms": 0.1,
+      "old_classic": [
+        "Indian fish curry"
+      ],
+      "old_smooth_ms": 0.0,
+      "old_smooth": [
+        "Indian fish curry"
+      ],
+      "lucene_query": "chiken~ currry~",
+      "lucene_notes": [],
+      "lucene_ms": 240.3,
+      "lucene_hits": 1636,
+      "lucene": [
+        "Easy Chinese chicken curry  [wiki: Curry]",
+        "Dad’s Chinese chicken curry  [wiki: Curry]",
+        "Easy chicken curry  [wiki: Chicken curry]",
+        "Maylasian chicken curry  [wiki: Chicken curry]",
+        "1970s-style chicken curry  [wiki: Chicken curry]"
+      ]
+    }
+  ]
+}

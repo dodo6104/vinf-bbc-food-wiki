@@ -1,0 +1,24 @@
+  <page>
+    <title>Cous cous</title>
+    <ns>0</ns>
+    <id>7831</id>
+    <redirect title="Couscous" />
+    <revision>
+      <id>1337352239</id>
+      <parentid>528945279</parentid>
+      <timestamp>2026-02-08T23:32:16Z</timestamp>
+      <contributor>
+        <username>Thepharoah17</username>
+        <id>19569748</id>
+      </contributor>
+      <origin>1337352239</origin>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="45" sha1="neey27hqaqgl3cj59i6kdpnqxtlafdm" xml:space="preserve">#REDIRECT [[Couscous]]
+
+{{Rcs|
+{{R space}}
+}}</text>
+      <sha1>neey27hqaqgl3cj59i6kdpnqxtlafdm</sha1>
+    </revision>
+  </page>
