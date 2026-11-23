@@ -1,0 +1,275 @@
+{
+  "recipes": 10068,
+  "coverage": [
+    {
+      "attribute": "dish (any)",
+      "recipes": 8788,
+      "new": null,
+      "note": "recipe linked to a Wikipedia dish article"
+    },
+    {
+      "attribute": "dish (specific, 2+ words)",
+      "recipes": 3597,
+      "new": null,
+      "note": "e.g. Chicken chasseur, not just Salad"
+    },
+    {
+      "attribute": "origin (country/region)",
+      "recipes": 3891,
+      "new": 1435,
+      "note": "new = BBC has no cuisine for the recipe"
+    },
+    {
+      "attribute": "alternative names (aliases)",
+      "recipes": 8788,
+      "new": 8239,
+      "note": "new = alias contains a word missing in BBC name/description/keywords"
+    },
+    {
+      "attribute": "main ingredients of the dish",
+      "recipes": 5562,
+      "new": 5562,
+      "note": "typical ingredients, BBC has only this recipe's list"
+    },
+    {
+      "attribute": "course",
+      "recipes": 2472,
+      "new": 40,
+      "note": "new = BBC has no category"
+    },
+    {
+      "attribute": "wiki categories",
+      "recipes": 8455,
+      "new": 8455,
+      "note": "e.g. Vegan cuisine, Tomato dishes, Italian soups"
+    },
+    {
+      "attribute": "abstract of the dish",
+      "recipes": 8764,
+      "new": 8764,
+      "note": "BBC description is about the recipe, not the dish"
+    },
+    {
+      "attribute": "cuisine article",
+      "recipes": 5298,
+      "new": 5298,
+      "note": "of 5356 recipes with BBC cuisine"
+    },
+    {
+      "attribute": "ingredient articles",
+      "recipes": 10051,
+      "new": 10051,
+      "note": "on average 9.7 linked ingredients per recipe"
+    }
+  ],
+  "recipes_without_any_wiki_data": 2,
+  "origin_countries_top": [
+    [
+      "Italy",
+      698
+    ],
+    [
+      "United States",
+      404
+    ],
+    [
+      "France",
+      368
+    ],
+    [
+      "England",
+      240
+    ],
+    [
+      "United Kingdom",
+      224
+    ],
+    [
+      "Worldwide",
+      109
+    ],
+    [
+      "Mexico",
+      97
+    ],
+    [
+      "China",
+      92
+    ],
+    [
+      "Ancient Greece",
+      91
+    ],
+    [
+      "Europe",
+      74
+    ],
+    [
+      "Germany",
+      71
+    ],
+    [
+      "India",
+      65
+    ],
+    [
+      "Canada",
+      46
+    ],
+    [
+      "Scotland",
+      45
+    ],
+    [
+      "The earliest record of noodles was discovered in northwestern China",
+      36
+    ]
+  ],
+  "new_alias_examples": [
+    [
+      "Classic mushroom risotto",
+      "Risotto",
+      [
+        "rizi bizi",
+        "rizoto",
+        "risotto col puntel",
+        "rizzoto"
+      ]
+    ],
+    [
+      "Meatball curry",
+      "Curry",
+      [
+        "chinese chicken curry",
+        "curry of pakistan",
+        "pakistani curry",
+        "curry of nepal"
+      ]
+    ],
+    [
+      "Horseradish beef cheeks",
+      "Beef cheek",
+      [
+        "veal cheek"
+      ]
+    ],
+    [
+      "Mary Berry's orange cake",
+      "Cake",
+      [
+        "slice of cake",
+        "cake slice",
+        "gateau",
+        "cake bread"
+      ]
+    ],
+    [
+      "Stuffed shoulder of lamb",
+      "Lamb and mutton",
+      [
+        "lamb as food",
+        "best end",
+        "roasted lamb",
+        "lamb and mutton"
+      ]
+    ],
+    [
+      "Minted lamb stew",
+      "Stew",
+      [
+        "estofado",
+        "beef stew",
+        "stew meat",
+        "stewing"
+      ]
+    ],
+    [
+      "Easy chicken tikka masala",
+      "Chicken tikka masala",
+      [
+        "paneer tikka masala",
+        "chicken tikka massala",
+        "chk tikka masala",
+        "mutton tikka masala"
+      ]
+    ],
+    [
+      "Pan-fried sea bass in lemon sauce",
+      "Sauce",
+      [
+        "meatsauce",
+        "japanese sauce",
+        "indian sauce",
+        "daughter sauce"
+      ]
+    ],
+    [
+      "Lentil, cherry tomato and feta salad",
+      "Salad",
+      [
+        "dressing of salad",
+        "salad vegetable",
+        "garden salad",
+        "bound salad"
+      ]
+    ],
+    [
+      "Cheat's strawberry gâteau",
+      "Cake",
+      [
+        "slice of cake",
+        "cake",
+        "cake slice",
+        "cake bread"
+      ]
+    ],
+    [
+      "Monkfish jalfrezi and spiced coconut kale",
+      "Kale",
+      [
+        "rashtan",
+        "curly leaf kale",
+        "langkal",
+        "brassica oleracea acephala"
+      ]
+    ],
+    [
+      "Lighter baked mushrooms",
+      "Mushroom",
+      [
+        "hallucinogenic mushroom",
+        "psychotropic mushroom",
+        "macrofungi",
+        "fungophobia"
+      ]
+    ],
+    [
+      "Chicken koftas",
+      "Kofta",
+      [
+        "koefte",
+        "kafteh",
+        "kafta kabab",
+        "kefta"
+      ]
+    ],
+    [
+      "Pecan pie with cardamom ginger ice cream",
+      "Pecan pie",
+      [
+        "pecan tart",
+        "pecan tassy",
+        "transparent pie"
+      ]
+    ],
+    [
+      "Humble pie",
+      "Humble pie",
+      [
+        "eat humble pie",
+        "umble",
+        "umble pie"
+      ]
+    ]
+  ]
+}

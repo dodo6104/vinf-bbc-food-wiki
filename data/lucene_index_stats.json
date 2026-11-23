@@ -1,6 +1,12 @@
 {
-  "documents": 10068,
-  "with_wiki_dish": 9125,
-  "index_mb": 13.2,
-  "seconds": 12.8
+  "documents": 32985,
+  "recipes": 10068,
+  "wiki_only": 22917,
+  "recipes_with_wiki_dish": 8788,
+  "boost": {
+    "recipe": 1.0,
+    "wiki": 0.5
+  },
+  "index_mb": 24.5,
+  "seconds": 21.2
 }

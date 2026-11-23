@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="250" viewBox="0 0 1050 250" font-family="Arial, Helvetica, sans-serif" font-size="15">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 Z" fill="#222"/>
+    </marker>
+  </defs>
+  <rect width="1050" height="250" fill="#fff"/>
+
+  <!-- skupiny -->
+  <rect x="210" y="12" width="400" height="226" rx="10" fill="#f3f6fb" stroke="#8a9bb8" stroke-dasharray="6 4"/>
+  <text x="222" y="32" font-size="13" fill="#4a5a78" font-weight="bold">Spark</text>
+  <rect x="630" y="12" width="400" height="226" rx="10" fill="#f6f3fb" stroke="#a08ab8" stroke-dasharray="6 4"/>
+  <text x="642" y="32" font-size="13" fill="#5e4a78" font-weight="bold">PyLucene</text>
+
+  <!-- boxy -->
+  <g stroke="#222" stroke-width="1.2">
+    <rect x="20" y="45" width="160" height="50" rx="8" fill="#fffbe6"/>
+    <rect x="20" y="155" width="160" height="50" rx="8" fill="#fffbe6"/>
+    <rect x="235" y="45" width="160" height="50" rx="8" fill="#fff"/>
+    <rect x="235" y="155" width="160" height="50" rx="8" fill="#fff"/>
+    <rect x="435" y="100" width="160" height="50" rx="8" fill="#fff"/>
+    <rect x="655" y="100" width="160" height="50" rx="8" fill="#fff"/>
+    <rect x="855" y="100" width="160" height="50" rx="8" fill="#fff"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="100" y="75">Wikipedia dump</text>
+    <text x="100" y="185">BBC Food HTML</text>
+    <text x="315" y="75">wiki_extract.py</text>
+    <text x="315" y="185">recipes_extract.py</text>
+    <text x="515" y="130">join_wiki.py</text>
+    <text x="735" y="130">lucene_index.py</text>
+    <text x="935" y="130">lucene_search.py</text>
+  </g>
+
+  <!-- šípky -->
+  <g fill="none" stroke="#222" stroke-width="1.5" marker-end="url(#arr)">
+    <path d="M180,70 H233"/>
+    <path d="M180,180 H233"/>
+    <path d="M395,70 C415,70 415,115 433,118"/>
+    <path d="M395,180 C415,180 415,135 433,132"/>
+    <path d="M595,125 H653"/>
+    <path d="M815,125 H853"/>
+  </g>
+</svg>

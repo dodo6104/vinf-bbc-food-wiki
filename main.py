@@ -1,4 +1,3 @@
-"""Command line entry point: crawl, extract, index and search (part 1 and part 2)."""
 import sys
 import argparse
 
@@ -28,13 +27,13 @@ def main():
     p.add_argument("--max-time", type=int, help="max. total time in minutes")
     p.add_argument("--serves", type=int, help="number of servings")
 
-    # part 2: PyLucene index (run inside the app container, see docker-compose.yml)
     sub.add_parser("lindex", help="build the PyLucene index from data/spark/joined/recipes_enriched")
     p = sub.add_parser("lsearch", help="search the PyLucene index")
     p.add_argument("query")
     p.add_argument("--top", type=int, default=10)
     p.add_argument("--like-dish", action="store_true",
                    help="recipes with the main ingredients of the Wikipedia dish named in the query")
+    p.add_argument("--recipes-only", action="store_true", help="leave out Wikipedia dishes without a BBC recipe")
     sub.add_parser("compare-indexes", help="old index vs. PyLucene index on the same queries")
 
     args = parser.parse_args()
@@ -61,7 +60,7 @@ def main():
         build_lucene_index()
     elif args.command == "lsearch":
         from lucene_search import LuceneSearcher, print_results as print_lucene_results
-        print_lucene_results(LuceneSearcher().search(args.query, args.top, args.like_dish))
+        print_lucene_results(LuceneSearcher().search(args.query, args.top, args.like_dish, args.recipes_only))
     elif args.command == "compare-indexes":
         from compare_indexes import compare_indexes
         compare_indexes()

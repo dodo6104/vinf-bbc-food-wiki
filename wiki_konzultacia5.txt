@@ -1,0 +1,361 @@
+====== Konzultácia 5 – Evaluácia ======
+
+**Termín:** 09.12.2026
+
+**GitHub:** [[https://github.com/dodo6104/vinf-bbc-food-wiki|github.com/dodo6104/vinf-bbc-food-wiki]]
+
+===== 1. Hotový softvér =====
+
+Celý reťazec beží v Dockeri (''docker-compose.yml'': Spark master + 2 workeri, služba ''app'' s PyLucene):
+
+^ krok ^ program ^ výstup ^
+| crawler (1. časť) | ''crawler.py'' | 10 068 HTML receptov z BBC Food |
+| extrakcia receptov | ''spark/recipes_extract.py'' (Spark, regexy z ''extractor.py'') | Parquet, 10 068 receptov |
+| Wikipédia | ''spark/wiki_extract.py'' + ''wiki_regex.py'' (Spark, 27 GB dump, regexy) | 24 509 jedál, 104 242 mien |
+| join | ''spark/join_wiki.py'' (Spark, equi-joiny + full outer join) | 32 985 riadkov (10 068 receptov + 22 917 wiki jedál) |
+| index | ''lucene_index.py'' (PyLucene, BM25) | 32 985 dokumentov, 24,5 MB |
+| vyhľadávanie | ''lucene_search.py'', ''main.py lsearch'' | filtre z prirodzeného jazyka, DisjunctionMax, frázový bonus, fuzzy… |
+| evaluácia | ''eval_wiki.py'', ''eval_search.py'', ''eval_external.py'' | pokrytie, P@5 a P@10 s/bez Wikipédie, porovnanie s BBC Food a Google (len BBC aj celý web) |
+
+<code>
+docker compose up -d
+docker compose run --rm app python main.py lsearch "French chicken dishes with mushrooms and wine"
+docker compose run --rm app python eval_external.py
+</code>
+
+Testy: 58 (regexy na wiki a join, indexer z 1. časti, Lucene), všetky prechádzajú.
+
+===== 2. Metodika porovnania =====
+
+**Dopyty:** 14 dopytov z [[user:dominik.mojto:Konzultácia_4|Konzultácie 4]] – 10 dopytov, pri ktorých pomáha Wikipédia (pôvod, iné názvy jedál), a 4 kontrolné bežné dopyty.
+
+**Porovnávané systémy:**
+  * **náš index** – PyLucene s poliami z Wikipédie (len recepty, rovnako ako v Konzultácii 4),
+  * **náš index len s BBC poľami** – ten istý index bez polí z Wikipédie,
+  * **vyhľadávanie na BBC Food** – ''https://www.bbc.co.uk/food/search?q=<dopyt>'' (doména, ktorú sme crawlovali),
+  * **Google (site:)** – ''site:bbc.co.uk/food/recipes <dopyt>'' (obmedzené na recepty BBC, aby všetci hľadali v tých istých dokumentoch),
+  * **Google (celý web)** – ''<dopyt>'' bez obmedzenia, teda ako by hľadal bežný používateľ. **Pozor: iný korpus** – Google tu vyberá z miliónov receptov na celom webe, my len z 10 068 receptov BBC. Tento stĺpec preto neukazuje, kto má lepší algoritmus, ale čo by používateľ dostal, keby BBC Food vôbec nepoužil.
+
+Výsledky BBC a Google sme zozbierali 1. 12. 2026 (top 10, ''tests/external_results.json''); Google som hľadal vo vlastnom prehliadači (prispôsobené výsledky, poloha Bratislava), berieme len bežné výsledky bez karuselu obrázkov. Pri Google berieme prvú stranu výsledkov: na druhej strane už Google obmedzenie ''site:'' nedodržiava (ukazuje iné weby, napr. francúzske recepty alebo CurryCravers) alebo nesúvisiace recepty BBC (Chicken rogan josh na „Spanish cold soup“), takže kratší zoznam znamená, že Google viac receptov BBC nenašiel.
+
+Výsledky Google z celého webu som v ten istý deň vyhľadal tiež vo vlastnom prehliadači – teda tak, ako by ich videl skutočný používateľ: prispôsobené (poloha Bratislava, slovenské rozhranie), preto pri „melanzane alla parmigiana“ a „pulled pork“ vyšli hlavne slovenské a české recepty. Berieme len bežné výsledky v poradí na stránke: prehľad od AI, karusely videí, krátkych videí a obrázkov, miesta a „súvisiace otázky“ vynechávame; samostatný výsledok z YouTube alebo Facebooku v zozname rátame. Prvá strana má len 7–9 bežných výsledkov, chýbajúce miesta do 10 sa rátajú ako 0 – rovnako ako pri ostatných systémoch.
+
+**Miery:** P@5 a P@10 = súčet relevantnosti v top 5 / top 10, delené 5 / 10. **Hodnotenie je spoločné (pooling):** každý recept, ktorý sa objavil v top 10 niektorého zo štyroch systémov nad BBC, je ohodnotený ručne podľa rovnakého kritéria pre dopyt (1 relevantný, 0,5 čiastočne, 0 nie; ''tests/search_judgments.json'', spolu 320 hodnotení). Pri „chocolate cake without eggs“ sme vajcia overili v zozname ingrediencií, pri „Italian/Greek dessert“ kuchyňu a kategóriu receptu na BBC. Ak systém vráti menej výsledkov, chýbajúce miesta sa rátajú ako 0.
+
+Výsledky z celého webu nie sú recepty BBC, preto sú ohodnotené zvlášť priamo v ''tests/external_results.json'' (114 hodnotení, každý výsledok ako [názov, web, relevantnosť]) s rovnakým kritériom pre dopyt a s pravidlom pre typ stránky: **1** = jeden recept na hľadané jedlo (aj video s receptom), **0,5** = zoznam alebo kolekcia receptov („21 Italian Dessert Recipes“), **0** = stránka bez receptu (Wikipédia, prehľad jedál na TasteAtlas, článok cestovky „10 Italian Desserts“). Hodnotili sme podľa názvu, úryvku a webu, stránky sme neotvárali.
+
+**Najvyššie možné P@10:** pri niektorých dopytoch na BBC ani neexistuje 10 relevantných receptov – napr. „poulet chasseur“ má len 4 (3× chicken chasseur + Hunter's chicken), takže maximum je 0,40. Maximum počítame z doteraz nájdených relevantných receptov (pooling), skutočné môže byť o niečo vyššie.
+
+===== 3. Výsledky =====
+
+==== P@5 ====
+
+^ dopyt ^ náš index ^ náš index, len BBC polia ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| poulet chasseur | **0,80** | 0,60 | 0,00 (0 výsledkov) | 0,20 | 0,80 |
+| French chicken dishes with mushrooms and wine | 0,60 | 0,60 | 0,00 (0 výsledkov) | **1,00** | 1,00 |
+| Spanish cold soup | **1,00** | 0,00 | 0,20 (1 výsledok) | **1,00** | 0,80 |
+| Scottish soup | **1,00** | 0,40 | 0,80 (4 výsledky) | **1,00** | 0,60 |
+| Italian dessert | **1,00** | 0,80 | 0,60 | **1,00** | 0,40 |
+| Greek dessert | **0,80** | 0,20 | 0,20 | **0,80** | 0,40 |
+| makhani chicken | 0,80 | 0,00 | 0,20 (1 výsledok) | **1,00** | 0,80 |
+| melanzane alla parmigiana | **1,00** | 0,30 | 0,00 (0 výsledkov) | **1,00** | 1,00 |
+| Japanese noodle dishes | 0,90 | **1,00** | 0,00 (0 výsledkov) | 0,90 | 0,50 |
+| Indian vegetarian curry | **0,90** | 0,70 | 0,50 | **0,90** | 0,50 |
+| **priemer – dopyty na jedlo/pôvod** | **0,88** | 0,46 | 0,25 | **0,88** | 0,68 |
+| chicken curry | **1,00** | **1,00** | **1,00** | **1,00** | 0,90 |
+| garlic butter prawns | **1,00** | **1,00** | 0,60 | **1,00** | 1,00 |
+| chocolate cake without eggs | **1,00** | **1,00** | 0,10 | 0,80 | 1,00 |
+| pulled pork | **1,00** | **1,00** | **1,00** | **1,00** | 0,80 |
+| **priemer – kontrolné dopyty** | **1,00** | **1,00** | 0,68 | 0,95 | 0,93 |
+| **priemer – všetky** | **0,91** | 0,61 | 0,37 | 0,90 | 0,75 |
+
+Pri P@5 je **náš index na úrovni Google obmedzeného na BBC (0,91 vs. 0,90) a výrazne lepší ako vyhľadávanie na BBC Food (0,37).** Bez polí z Wikipédie by náš index (0,61) bol medzi BBC a Google. Google nad celým webom (0,75) má omnoho viac kandidátov, ale nižšie P@5 – na prvých miestach často ukazuje zoznamy receptov, Wikipédiu alebo TasteAtlas namiesto receptu (rozbor v časti 4). Tučné = najlepší zo systémov nad receptami BBC; stĺpec Google (celý web) je iný korpus, preto ho do porovnania nezahŕňame.
+
+==== P@10 ====
+
+^ dopyt ^ náš index ^ náš index, len BBC polia ^ BBC Food ^ Google (site:) ^ max. možné P@10 (BBC) ^ Google (celý web) ^
+| poulet chasseur | **0,40** | 0,30 | 0,00 | 0,10 | 0,40 | 0,70 |
+| French chicken dishes with mushrooms and wine | 0,75 | 0,50 | 0,00 | **1,00** | 1,00 | 0,80 |
+| Spanish cold soup | **0,70** | 0,00 | 0,10 | 0,50 | 0,70 | 0,60 |
+| Scottish soup | **0,70** | 0,50 | 0,40 | 0,60 | 0,80 | 0,45 |
+| Italian dessert | **1,00** | 0,80 | 0,70 | 0,90 | 1,00 | 0,30 |
+| Greek dessert | **0,60** | 0,10 | 0,10 | 0,50 | 0,70 | 0,30 |
+| makhani chicken | **0,80** | 0,00 | 0,10 | 0,70 | 1,00 | 0,80 |
+| melanzane alla parmigiana | **0,70** | 0,65 | 0,00 | **0,70** | 0,85 | 0,80 |
+| Japanese noodle dishes | **0,95** | 0,70 | 0,00 | 0,90 | 1,00 | 0,25 |
+| Indian vegetarian curry | 0,75 | 0,75 | 0,50 | **0,85** | 1,00 | 0,45 |
+| **priemer – dopyty na jedlo/pôvod** | **0,73** | 0,43 | 0,19 | 0,68 | 0,84 | 0,55 |
+| chicken curry | **1,00** | **1,00** | 0,90 | 0,90 | 1,00 | 0,80 |
+| garlic butter prawns | 0,80 | **0,90** | 0,60 | 0,80 | 1,00 | 0,70 |
+| chocolate cake without eggs | **1,00** | **1,00** | 0,05 | 0,50 | 1,00 | 0,90 |
+| pulled pork | 0,90 | **1,00** | 0,95 | 0,90 | 1,00 | 0,80 |
+| **priemer – kontrolné dopyty** | 0,93 | **0,97** | 0,62 | 0,78 | 1,00 | 0,80 |
+| **priemer – všetky** | **0,79** | 0,59 | 0,31 | 0,70 | 0,89 | 0,62 |
+
+Pri P@10 je **náš index najlepší (0,79), pred Google (site:) (0,70)**, Google nad celým webom (0,62), vlastným indexom bez Wikipédie (0,59) a BBC Food (0,31). Stĺpec „max. možné P@10 (BBC)“ platí len pre recepty BBC; pre celý web maximum určiť nevieme (relevantných receptov sú tisíce). Pri 5 dopytoch dosiahol náš index najvyššie možnú hodnotu (poulet chasseur, Spanish cold soup, Italian dessert, chicken curry, chocolate cake without eggs). Google (site:) pri P@10 klesá viac ako náš index, lebo pri 11 zo 14 dopytov našiel na prvej strane len 6–9 receptov BBC a pri „chocolate cake without eggs“ ďalšie koláče s vajcami (Flourless, 5 ingredient, Dairy-free chocolate cake).
+
+===== 4. Rozbor =====
+
+**Vyhľadávanie na BBC Food** hľadá slová dopytu doslova:
+  * pri 4 zo 14 dopytov nevráti **nič** („poulet chasseur“, „French chicken dishes with mushrooms and wine“, „melanzane alla parmigiana“, „Japanese noodle dishes“) a pri ďalších 2 len jeden recept („Spanish cold soup“, „makhani chicken“) – nepozná synonymá ani iné mená jedál a pri dlhšom dopyte vyžaduje všetky slová,
+  * „without“ nechápe ako vylúčenie: na „chocolate cake without eggs“ vráti Chocolate mousse cake, Chocolate hazelnut cake, Black Forest cake a Chocolate salame – **všetky obsahujú vajcia**,
+  * „Greek dessert“ a „Italian dessert“ hľadá ako slová v texte: Vanilla and yoghurt panna cotta (grécky jogurt), Italian-style stuffed marrow (hlavné jedlo).
+
+**Google (site:)** je najsilnejší pri dopytoch, kde treba pochopiť význam: „French chicken dishes with mushrooms and wine“ → 5× coq au vin / chicken chasseur, „makhani chicken“ → 5× butter chicken. Slabší je pri:
+  * „poulet chasseur“ (0,20): nájde jeden Chicken chasseur, potom iné kuracie jedlá (Chicken piperade, Pot-roast chicken, Coq au Pouilly-Fumé, pot au feu); //Slow cooker chicken chasseur// ani //Hunter's chicken// (to isté jedlo pod iným menom) nenájde – náš index áno vďaka presmerovaniam z Wikipédie,
+  * „chocolate cake without eggs“ (0,80): Chocolate hazelnut cake obsahuje vajcia; Google slovo „without“ vyhodnotí len približne, náš index ho mení na MUST_NOT nad ingredienciami.
+
+**Google nad celým webom** (bez ''site:'') má k dispozícii omnoho viac receptov, a predsa je v priemere slabší (P@5 0,75, P@10 0,62):
+  * pri **konkrétnom jedle** je výborný: „French chicken…“ 1,00 (coq au vin a fricassée z rôznych webov), „melanzane alla parmigiana“ 1,00, „poulet chasseur“ 0,80, „makhani chicken“ 0,80 a kontrolné dopyty (P@5 0,93),
+  * pri **kategórii jedál** („Italian dessert“, „Greek dessert“, „Japanese noodle dishes“, „Indian vegetarian curry“, „Scottish soup“) vracia hlavne **zoznamy** („21 Italian Dessert Recipes“, „30 Japanese Noodle Dishes“, „81 Vegetarian Curry Recipes“), prehľady jedál (TasteAtlas „48 Best Desserts in Greece“) alebo články cestoviek („10 Traditional Greek Desserts To Try“) – používateľ musí ešte raz kliknúť, kým sa dostane k receptu. Náš index pri týchto dopytoch vracia priamo recepty (P@5 0,80–1,00, Google 0,40–0,60),
+  * pri 5 zo 14 dopytov je medzi výsledkami **Wikipédia** (poulet chasseur, butter chicken, Parmigiana, Japanese noodles, pulled pork) a pri 3 ďalších TasteAtlas – pre hľadanie receptu 0,
+  * P@10 mu znižuje aj to, že prvá strana má len 7–9 bežných výsledkov (zvyšok zaberajú prehľad od AI, videá, obrázky a miesta – napr. pri „Italian dessert“ a „Indian vegetarian curry“ talianske a indické reštaurácie v Bratislave).
+
+**„poulet chasseur“ – kde Google pomôže a kde nie:** s obmedzením ''site:'' Google slovo „poulet“ zahodil (pri výsledkoch písal //Chýba: poulet | Musí zahrnovať: poulet//) a hľadal len „chasseur“ – synonymum teda neodvodil, len vynechal slovo, ktoré na BBC nenašiel, a po jednom Chicken chasseur prišli iné kuracie jedlá. Na celom webe Google nájde francúzske recepty (ricardocuisine.com, marmiton.org), lebo tam „poulet chasseur“ doslova je – P@10 0,70. Náš index to rieši inak: z Wikipédie vie, že //Poulet chasseur// = //Chicken chasseur// = //Hunter's chicken// (presmerovania), a nájde aj recept s úplne iným menom (Hunter's chicken), ktorý Google s ''site:'' nenašiel.
+
+**Náš index** vyhráva alebo remizuje pri 12 zo 14 dopytov. Prehráva pri:
+  * „French chicken dishes with mushrooms and wine“ (0,60 vs. Google 1,00): v top 5 je Creamy mushroom sauce (bez kuraťa) a hruška v bielom víne – recept s jedlom „White wine“ dostal body za slovo „wine“ v poli ''dish'',
+  * „makhani chicken“ (0,80 vs. 1,00): Peanut butter chicken má rovnaký pripojený článok (Butter chicken) ako skutočné butter chicken recepty.
+
+Pri P@10 (miesta 6–10) sú slabiny nášho indexu: „poulet chasseur“ – po štyroch relevantných receptoch prídu kuracie jedlá, ktoré sa zhodli len na slove „poulet“ v aliasoch (schnitzel, kiev), ale viac relevantných receptov ani neexistuje; „garlic butter prawns“ (0,80) – cesnakový chlieb a krevetové toasty; „French chicken…“ (0,75). Google (site:) pri P@10 stráca hlavne tým, že pri 11 zo 14 dopytov našiel menej ako 10 receptov BBC, a BBC Food tým, že pri 4 dopytoch nenašiel nič a pri „chocolate cake without eggs“ vrátil 9 koláčov s vajcami (P@10 0,05).
+
+**Kde pomáha Wikipédia** (náš index vs. len BBC polia): Spanish cold soup 0,00 → 1,00 (pôvod Spain + kategória Cold soups), makhani chicken 0,00 → 0,80 (alias „murgh makhani“), melanzane alla parmigiana 0,30 → 1,00 (alias Aubergine parmigiana), Scottish soup 0,40 → 1,00 (pôvod Scotland, BBC má len „British“). Jediný dopyt, kde Wikipédia mierne uškodila, je „Japanese noodle dishes“ (1,00 → 0,90) – slovo „noodle“ v názvoch receptov stačí aj bez nej.
+
+**Pokrytie:** Google a BBC prehľadávajú všetky recepty na BBC Food, náš index len 10 068 crawlovaných. Všetkých 41 výsledkov BBC v top 5 je v našom crawli. Z 70 výsledkov Google v top 5 sa 4 nenašli podľa presného názvu (apostrofy ’ a ' berieme ako rovnaké), ale 3 z nich sú len iný titulok stránky: „Mary Berry's cock-a-leekie soup“ = náš „Easy cock-a-leekie soup“, „Hairy Bikers' carnitas“ = „Carnitas“, „Aloo gobi curry“ pravdepodobne = „Aloo gobi“. Skutočne chýba len „Garlic prawns“.
+
+===== 5. Obmedzenia =====
+
+  * 14 dopytov je malá vzorka; 10 z nich sme vyberali tak, aby testovali Wikipédiu, preto sú pre náš index priaznivé – kontrolné dopyty to vyvažujú len čiastočne.
+  * Hodnotil jeden človek; kritériá sú zapísané v ''tests/search_judgments.json'' a sú rovnaké pre všetky systémy.
+  * Najvyššie možné P@10 je odhad z poolingu (relevantné recepty BBC, ktoré našiel aspoň jeden zo štyroch systémov nad BBC); relevantný recept, ktorý nenašiel nikto, v ňom chýba.
+  * Výsledky Google sa menia v čase a podľa používateľa (zozbierané 1. 12. 2026 v mojom prehliadači, prispôsobené na Bratislavu). Pre kontrolu sme ich zozbierali aj v čistom prehliadači bez prihlásenia: Google ''site:'' vrátil takmer rovnaké recepty v trochu inom poradí (P@5 0,91 vs. 0,90).
+  * Spravodlivé porovnanie algoritmov je len s Google ''site:bbc.co.uk/food/recipes'' (rovnaké dokumenty). Google nad celým webom hľadá v inom korpuse, takže jeho čísla hovoria, čo by používateľ dostal bez BBC Food, nie aký dobrý je algoritmus.
+  * Výsledky z celého webu sme hodnotili podľa názvu, úryvku a webu (stránky sme neotvárali) a závisia od polohy (preto slovenské recepty pri „pulled pork“).
+
+===== 6. Top 10 pre každý dopyt =====
+
+Červenou = nerelevantné, (½) = čiastočne relevantné, – = systém nevrátil ďalší výsledok. Náš index: main.py lsearch --recipes-only, BBC Food: bbc.co.uk/food/search?q=…, Google (site:): site:bbc.co.uk/food/recipes … (prvá strana), Google (celý web): <dopyt> bez obmedzenia (prvá strana, môj prehliadač; názov (web), „video“ = výsledok z YouTube alebo Facebooku).
+
+==== 1. poulet chasseur ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Chicken chasseur | – | Chicken chasseur | Poulet chasseur (le meilleur) (ricardocuisine.com) |
+| 2 | Slow cooker chicken chasseur | – | <color red>Chicken piperade with pilau rice</color> | <color red>Poulet chasseur (fr.wikipedia.org)</color> |
+| 3 | Chicken chasseur for a crowd | – | <color red>Pot-roast chicken with potato ragù</color> | Poulet chasseur : recette & histoire de ce plat français (cuisinonsfrancais.fr) |
+| 4 | Hunter's chicken | – | <color red>Cheat's chicken bourguignon</color> | Poulet chasseur - recette (soscuisine.com) |
+| 5 | <color red>Poulet sauté au vinaigre</color> | – | <color red>Coq au Pouilly-Fumé</color> | Poulet sauté sauce chasseur : la meilleure recette (marmiton.org) |
+| 6 | <color red>Chicken schnitzel with fried eggs and parsley salad</color> | – | <color red>Easy pot au feu</color> | Poulet chasseur (cestmeilleurquandcestbon.com) |
+| 7 | <color red>Chicken schnitzel</color> | – | – | Poulet chasseur (stefanofaita.com) |
+| 8 | <color red>Chicken kyiv</color> | – | – | Poulet chasseur - Coup de pouce (coupdepouce.com) |
+| 9 | <color red>Chicken kyiv</color> | – | – | – |
+| 10 | <color red>Homemade chicken kiev</color> | – | – | – |
+
+Náš index nájde všetky 4 recepty na toto jedlo na BBC – aj //Hunter's chicken//, čo je to isté jedlo pod anglickým menom (vďaka presmerovaniam na Wikipédii). Potom prídu kuracie jedlá, ktoré sa zhodli len na slove „poulet“ v aliasoch (schnitzel, kyiv). BBC Food nevráti nič. Google (site:) slovo „poulet“ vynechá (//Chýba: poulet//) a nájde len jeden Chicken chasseur. Google na celom webe nájde francúzske recepty, kde je „poulet chasseur“ doslova v názve; Wikipédia je 0, lebo nie je recept.
+
+==== 2. French chicken dishes with mushrooms and wine ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Poached chicken in white wine | – | Coq au vin | Chicken Fricassée (quick French chicken stew) (recipetineats.com) |
+| 2 | Coq au vin blanc | – | Chicken chasseur | Coq au Vin Recipe (onceuponachef.com) |
+| 3 | <color red>Creamy mushroom sauce</color> | – | Mary Berry's coq au vin | Coq au Vin Blanc (Chicken in White Wine) (vikalinka.com) |
+| 4 | <color red>Roast pear and poached pear in white wine</color> | – | Coq au Pouilly-Fumé | Coq au vin - Chicken recipes (jamieoliver.com) |
+| 5 | Chicken chasseur for a crowd | – | Chicken supreme au vin bourguignon | Coq Au Vin Blanc (Chicken In White Wine) (butterbeready.com) |
+| 6 | Stuffed chicken legs with mushrooms and cheese (½) | – | Cheat's chicken bourguignon | Coq au vin recipe (bbcgoodfood.com) |
+| 7 | Slow cooker chicken chasseur | – | Love in a transit (coq au vin) | Chicken Fricassee (sipandfeast.com) |
+| 8 | Coq au vin with crème fraîche mash | – | James Martin's coq au vin | 30 Minute Coq au Vin (Chicken + Mushrooms Braised in ...) (kathleenashmore.com) |
+| 9 | Cheat’s chicken bourguignon | – | Coq au vin with crème fraîche mash | – |
+| 10 | Chicken chasseur | – | Coq au vin pie | – |
+
+Google (site:) pochopí význam dopytu a vráti 10× coq au vin, chicken chasseur alebo bourguignon. Náš index má v top 5 dve chyby – Creamy mushroom sauce (bez kuraťa) a hrušky v bielom víne, lebo slovo „wine“ sa zhodlo s pripojeným jedlom „White wine“; ďalšie relevantné recepty sú až na miestach 5–10. BBC Food pri dlhom dopyte vyžaduje všetky slová, preto nevráti nič. Google na celom webe vráti coq au vin a fricassée z rôznych webov.
+
+==== 3. Spanish cold soup ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Cucumber gazpacho | Nigel Slater's gazpacho | Nigel Slater's gazpacho | My Top 6 Cold Spanish Soups - Simple Spanish Recipes (spanishsabores.com) (½) |
+| 2 | Nigel Slater's gazpacho | – | Cucumber gazpacho | Salmorejo Recipe (Cold Tomato Soup) (themediterraneandish.com) |
+| 3 | Gazpacho shots with pimenton and caraway seed twists | – | Fresh tomato and strawberry gazpacho | Salmorejo (Spanish Cold Tomato Soup Recipe) (eatingeuropean.com) |
+| 4 | Ajo blanco | – | Gazpacho Hispaniola | Ajo Blanco (Spanish Chilled "White Gazpacho" ...) (seriouseats.com) |
+| 5 | Fresh tomato and strawberry gazpacho | – | Ajo blanco | Chilled Spanish Soups for Summer – Alta Expresión COVAP (altaexpresioncovap.us) (½) |
+| 6 | Gazpacho Hispaniola | – | <color red>Pollack, chorizo and chickpea stew</color> | Andalusian Gazpacho – Chilled tomato soup (tastymediterraneo.com) |
+| 7 | <color red>Marmitako (Basque fish stew)</color> | – | <color red>Pardina lentils with white wine, Serrano ham and pimentón</color> | Salmorejo (Spanish cold tomato soup) (carolinescooking.com) |
+| 8 | <color red>Spanish-style fish stew</color> | – | <color red>Spicy Mexican bean soup</color> | – |
+| 9 | <color red>Fideos con caballa with beetroot, orange and goats' cheese salad</color> | – | <color red>Chickpea and chorizo stew</color> | – |
+| 10 | Charred tomato gazpacho, heritage tomatoes and garden flowers | – | – | – |
+
+Bez Wikipédie by náš index nenašiel nič (P@5 0,00); vďaka pôvodu Spain a kategórii Cold soups vráti gazpacho a ajo blanco. Na miestach 7–9 sú španielske dusené jedlá – pôvod sedí, ale nie je to studená polievka. BBC Food vráti len 1 recept, Google (site:) po piatich gazpachoch pridá teplé jedlá s chorizom. Na celom webe sú hlavne recepty na salmorejo a ajo blanco a dva prehľadové články (½).
+
+==== 4. Scottish soup ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Easy cock-a-leekie soup | Easy cock-a-leekie soup | Mary Berry's cock-a-leekie soup | 8 Scottish Soups That You Should Try (scottishscran.com) (½) |
+| 2 | Cullen skink with wholemeal soda bread | Cullen skink | Scotch broth | <color red>Scottish Soups: Best Recipes & Restaurants (tasteatlas.com)</color> |
+| 3 | Cullen skink | Traditional cullen skink | Cullen skink | Scottish Cock-a-Leekie Soup Recipe (allrecipes.com) |
+| 4 | Traditional cullen skink | Cullen skink with quails’ eggs and scallops | How to make Scotch broth | Cullen Skink (Scottish Smoked Fish Chowder) (daringgourmet.com) |
+| 5 | Cullen skink with quails’ eggs and scallops | – | Traditional cullen skink | Soups - Recipes from Scotland - Digital gallery (digital.nls.uk) (½) |
+| 6 | Scotch broth | – | Cullen skink with quails' eggs and scallops | Cock-a-Leekie Soup Recipe TRADITIONAL SCOTTISH DISH (video) |
+| 7 | How to make Scotch broth | – | <color red>Slow cooker pea and ham soup</color> | 5 Hearty Scottish Highland Soups to Warm Cold Days (soupangels.org) (½) |
+| 8 | – | – | <color red>Leek and potato soup</color> | – |
+| 9 | – | – | <color red>Lentil and bacon soup</color> | – |
+| 10 | – | – | – | – |
+
+Recepty na BBC majú kuchyňu len „British“, Škótsko vieme až z Wikipédie (pôvod jedla). Náš index preto vráti cock-a-leekie, cullen skink a Scotch broth – 7 receptov, viac relevantných v našom crawli takmer nie je. Google (site:) nájde to isté, ale potom pridá obyčajné polievky (hráškovú, pórovú, šošovicovú). Na celom webe sú prevažne zoznamy „Scottish soups“ (½) a TasteAtlas (0).
+
+==== 5. Italian dessert ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Affogato | Italian meringue with fruit compôte | Cannoli | 21 Italian Dessert Recipes for Living La Dolce Vita (foodandwine.com) (½) |
+| 2 | Tiramisu affogato | <color red>Italian-style stuffed marrow</color> | Torta nera (chocolate walnut tart) | <color red>10 Italian Desserts (casamiatours.com)</color> |
+| 3 | Baked peaches with crushed amaretti | Italian Christmas pudding cake | Tiramisu affogato | 38 Italian desserts (bbcgoodfood.com) (½) |
+| 4 | Italian Christmas pudding cake | Italian strawberry and chocolate chunk cake | Tiramisu | Best Italian Dessert Recipes on Youtube (video) (½) |
+| 5 | Espresso martini tiramisu | <color red>Aubergine involtini</color> | Tiramisu with hazelnuts biscuits | Italian Desserts (insidetherustickitchen.com) (½) |
+| 6 | Tiramisu | Easy tiramisu | Semifreddo al torroncino (homemade nougat ice cream) | Italian Dessert Recipes (ginodacampo.com) (½) |
+| 7 | Vegan tiramisu | Sicilian brioche with almond granita | Italian Christmas pudding cake | Italian-inspired desserts (bbc.co.uk) (½) |
+| 8 | Gluten-free cheesecake | Tuscan rice pudding tartlets | Poached peaches with zabaglione | – |
+| 9 | Tiramisù piccoli | <color red>Salt cod fritters with roasted peppers</color> | Torta menjar blanc | – |
+| 10 | Iced berries with limoncello white chocolate sauce | Cassata semifreddo with autumn fruits | – | – |
+
+Náš index vráti 10 talianskych dezertov (affogato, tiramisu, amaretti). BBC Food hľadá slová v texte, preto vráti aj plnenú tekvicu, baklažánové involtini a treskové placky. Google (site:) je takmer rovnako dobrý ako náš index. Na celom webe sú takmer len zoznamy receptov (½) a článok cestovnej kancelárie (0).
+
+==== 6. Greek dessert ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Rhubarb and custard ekmek trifle | Rhubarb and custard ekmek trifle | Galaktoboureko with orange syrup | Delicious Greek Desserts (souvlakiforthesoul.com) (½) |
+| 2 | Galaktoboureko with orange syrup | <color red>Vanilla and yoghurt panna cotta with pomegranate jelly</color> | Rhubarb and custard ekmek trifle | 25 Best Greek Desserts, Cakes, and Pastries (greekgodsparadise.com) (½) |
+| 3 | Baklava cheesecake | <color red>Baked rhubarb compôte</color> | Baklava (½) | Honey & Sweets recipes - Greek food (lemonandolives.com) (½) |
+| 4 | Greek apricots | <color red>Chia, yoghurt and granola trifle</color> | Baklava cheesecake | <color red>48 Best Desserts in Greece (tasteatlas.com)</color> |
+| 5 | <color red>Greek-style chicken traybake</color> | <color red>Chocolate tahini pudding with tahini cream and date molasses</color> | Old rag pie (½) | Greek Dessert Recipes & Sweets (miakouppa.com) (½) |
+| 6 | <color red>Mediterranean-style lamb chop traybake</color> | <color red>Gooseberry fool</color> | Greek apricots | <color red>10 Traditional Greek Desserts To Try - Avli (avli.gr)</color> |
+| 7 | Kourabiedes | <color red>Lemon and blueberry yoghurt pots</color> | <color red>Flaounes</color> | Greek Dessert Recipes (allrecipes.com) (½) |
+| 8 | Loukoumathes (tiny syrup doughnuts) | <color red>Mango passion with honey and yoghurt</color> | <color red>Gooseberry fool</color> | 11 Greek Desserts With Phyllo, Honey, Nuts, and More (foodandwine.com) (½) |
+| 9 | <color red>Courgette, strawberry and basil cake</color> | <color red>Meringue tranche with berries and cream</color> | <color red>Totally tropical Eton mess</color> | – |
+| 10 | – | <color red>Peach and almond breakfast crumble</color> | – | – |
+
+Náš index nájde grécke dezerty (galaktoboureko, baklava cheesecake, kourabiedes, loukoumathes), ale na 5. a 6. mieste sú grécke hlavné jedlá – pôvod Greece sa zhodol silnejšie ako slovo „dessert“. BBC Food vráti dezerty, ktoré majú len grécky jogurt. Google (site:) je podobný ako náš index. Na celom webe sú znova zoznamy (½), TasteAtlas a článok o dezertoch v Grécku (0).
+
+==== 7. makhani chicken ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Butter chicken | Butter chicken spheres | Easy butter chicken | Butter Chicken Recipe (Indian Chicken Makhani) (indianhealthyrecipes.com) |
+| 2 | Easy butter chicken | – | Seema's butter chicken | Chicken Makhani (Indian Butter Chicken) Recipe (allrecipes.com) |
+| 3 | Seema's butter chicken | – | James Martin's butter chicken | Makhani Chicken - James Martin Chef (jamesmartinchef.co.uk) |
+| 4 | <color red>Peanut butter chicken</color> | – | Butter chicken 1950s | <color red>Butter chicken (en.wikipedia.org)</color> |
+| 5 | James Martin's butter chicken | – | Old Dehli-style butter chicken with naan | Butter Chicken (Murgh Makhani) Recipe (niksharmacooks.com) |
+| 6 | Slow cooker butter chicken | – | Butter chicken spheres | Chicken Makhani (simplycook.com) |
+| 7 | Butter chicken with onion, broccoli and spinach bhajis | – | Slow cooker butter chicken | Makhani Chicken (Butter Chicken masala) (sabihaskitchen.com) |
+| 8 | Old Dehli-style butter chicken with naan | – | <color red>Creamy chicken pasta</color> | Chicken Makhani (Indian Butter Chicken) (thespicehouse.com) |
+| 9 | Bengali butter chicken | – | <color red>Creamy chicken and bacon pasta</color> | Authentic Butter Chicken Recipe (Murgh Makhani) (pantsdownapronson.com) |
+| 10 | <color red>Dal makhani</color> | – | – | – |
+
+„Makhani“ je indický názov pre butter chicken; náš index ho pozná z aliasu „murgh makhani“ na Wikipédii (bez Wikipédie P@5 0,00). Chyby: Peanut butter chicken (má pripojený ten istý článok Butter chicken) a Dal makhani (iné jedlo s rovnakou omáčkou). BBC Food vráti jediný recept. Google (site:) pozná synonymum a vráti 7× butter chicken, potom kuracie cestoviny. Na celom webe sú samé recepty a Wikipédia (0).
+
+==== 8. melanzane alla parmigiana ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Aubergine parmigiana with halloumi croutons | – | Aubergine parmigiana | Melanzane alla parmigiana - vrstvené baklažány (fotorecept) (varecha.pravda.sk) |
+| 2 | Aubergine parmigiana | – | Parmigiana melanzana | Melanzane alla parmigiana (Lilek ...) (laformaggeria.com) |
+| 3 | Aubergine parmigiana with chicken | – | Classic aubergine parmigiana | Melanzane alla parmigiana: taliansky zapečený baklažán (vilgain.sk) |
+| 4 | Air fryer aubergine parmigiana | – | Air fryer aubergine parmigiana | Melanzane alla Parmigiana - Sí, Toskánsko (eshop.seeitaly.sk) |
+| 5 | Aubergine parmigiana | – | Aubergine parmigiana with halloumi croutons | Melanzane alla Parmigiana podľa Jamieho Olivera (varimepaleo.sk) |
+| 6 | Classic aubergine parmigiana | – | Aubergine parmigiana orzo (½) | <color red>Parmigiana (en.wikipedia.org)</color> |
+| 7 | Smoky aubergine parmigiana | – | Lasagne aubergine melanzane (½) | Baklažánová parmigiana - recept na prípravu (kuchynalidla.sk) |
+| 8 | <color red>Spaghetti alla melanzane</color> | – | Aubergine parmigiana with chicken | Zapečené lilky - melanzane alla parmigiana (madebykristina.cz) |
+| 9 | <color red>Risotto alla Parmigiana</color> | – | – | Melanzane alla parmigiana (recipe post) (facebook.com) |
+| 10 | <color red>Pasta alla Norma</color> | – | – | – |
+
+Na BBC sa jedlo volá „Aubergine parmigiana“; náš index ho nájde cez alias z Wikipédie, BBC Food nevráti nič. Na miestach 8–10 sú iné talianske jedlá, ktoré sa zhodli len na slovách „alla“, „melanzane“ alebo „parmigiana“. Google (site:) aj Google na celom webe (slovenské a české recepty, lebo hľadáme z Bratislavy) sú tu veľmi dobré.
+
+==== 9. Japanese noodle dishes ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Instant noodles (½) | – | Yaki udon noodles | Different Types of Japanese Noodles & Recipes (japancentre.com) (½) |
+| 2 | Udon noodle soup | – | Cabbage and noodle pancakes (Hiroshima okonomiyaki) | 30 Japanese Noodle Dishes: Authentic Recipes to Try at Home (sudachirecipes.com) (½) |
+| 3 | Easy ramen noodles | – | Chilled udon noodles with sesame vinaigrette | 10+ Delicious Japanese Noodle Recipes (chopstickchronicles.com) (½) |
+| 4 | Yaki udon noodles | – | Grilled cheese and kimchi udon noodles (½) | 26 Easy Japanese Noodle Dishes From Ramen to Udon (pinterest.com) (½) |
+| 5 | Teriyaki chicken noodles | – | Curry udon | Noodles Recipes – kurumicooks Japanese Home Cooking (kurumicooks.co.uk) (½) |
+| 6 | Miso aubergine with noodles | – | Spicy gochujang udon noodles (½) | <color red>Japanese Noodle Dishes: Best Recipes & Restaurants (tasteatlas.com)</color> |
+| 7 | Chilli beef udon noodles | – | Miso, prawn and mushroom noodle bowl | <color red>15 Asian Noodle Recipes That Beat Takeout Every Time (vikalinka.com)</color> |
+| 8 | Miso vegetable noodle bowl | – | Miso butter udon noodles with tuna and leek | <color red>Japanese noodles (en.wikipedia.org)</color> |
+| 9 | Chilli steak noodle broth | – | Speedy curry udon | <color red>A Quick Guide to Japanese Delicacies: Noodles – Blog (japan.travel)</color> |
+| 10 | Chilled udon noodles with sesame vinaigrette | – | Miso vegetable noodle bowl | – |
+
+Náš index vráti 10 japonských rezancových jedál (udon, ramen, yaki udon); Instant noodles je ½, lebo sú to len rezance, nie hotové jedlo. BBC Food nevráti nič. Google (site:) má udon recepty, ale aj kórejské jedlá s gochujang a kimchi (½). Na celom webe sú hlavne zoznamy a sprievodcovia (TasteAtlas, Wikipédia, japan.travel), preto má P@10 len 0,25.
+
+==== 10. Indian vegetarian curry ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Microwave vegetable curry | <color red>Indian potato raised pie</color> | Southern Indian mixed vegetable curry (Avial) | Indian Curries - Veg Curry Dishes (indianhealthyrecipes.com) (½) |
+| 2 | Coconut curry sauce (½) | Easy veggie massaman curry (½) | Paneer and roasted vegetable curry | 15+ Easy Vegetarian Curry Recipes (Indian & Pakistani) (teaforturmeric.com) (½) |
+| 3 | Vegetable curry with quick naan breads | Saag aloo with roasted gobi curry | Aloo gobi curry | Vegetarian Curries Recipe Collection (ministryofcurry.com) (½) |
+| 4 | Paneer and roasted vegetable curry | <color red>Paneer and vegetable skewers</color> | Veggie slow cooker curry | Vegetarian Curry Recipes (cookingcarnival.com) (½) |
+| 5 | Easy vegetable curry | Matar paneer | Cabbage curry (½) | 150 Indian Curry Recipes ideas in 2026 (pinterest.com) (½) |
+| 6 | Butter bean and vegetable curry with lime pickle | Slow cooker split pea and spinach dal (½) | Paneer jalfrezi | 81 Vegetarian Curry Recipes (bbcgoodfood.com) (½) |
+| 7 | Southern Indian mixed vegetable curry (Avial) | French bean and potato sabzi (½) | Potato and pea curry | 80+ Indian Veg Curry Recipes (Gravies) (spiceupthecurry.com) (½) |
+| 8 | Curry sauce (½) | Crunchy palak paneer | Matar paneer | Vegetable & Chickpea Coconut Curry (cookwithmanali.com) |
+| 9 | Easy veggie massaman curry (½) | Holi thali with puris (½) | Vegetable dhansak | – |
+| 10 | <color red>How to make curry paste</color> | – | – | – |
+
+Väčšina výsledkov všetkých systémov sú indické zeleninové kari. Náš index dostal ½ za samotné omáčky (Coconut curry sauce, Curry sauce) a 0 za návod na kari pastu. BBC Food vráti aj zemiakový koláč a špízy, ktoré nie sú kari. Google (site:) je tu najlepší (P@10 0,85). Na celom webe sú takmer len zbierky receptov (½).
+
+==== 11. chicken curry ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Maylasian chicken curry | Black chicken curry, fried leeks and yellow rice | Easy chicken curry | Indian Chicken Curry Recipe (allrecipes.com) |
+| 2 | Mild chicken curry | Chicken and coconut curry | Chicken curry | Easy chicken curry recipe (bbcgoodfood.com) |
+| 3 | 1970s-style chicken curry | Red chicken curry with roti | Simple chicken curry | Chicken Curry {Flavorful Easy Recipe} (cookingclassy.com) |
+| 4 | Thai chicken curry | Mangalorean chicken sukka and curry leaf flatbreads | Coconut chicken curry | Coconut Chicken Curry - quick and easy (recipetineats.com) |
+| 5 | Easy chicken curry | Easy Thai green curry | Punjabi chicken curry | Chicken curry recipes (bbc.co.uk) (½) |
+| 6 | Jungle chicken curry with rice | <color red>Microwave sweet potato, chickpea and spinach curry</color> | Mary Berry's chicken korma-style curry | Easy Chicken Curry (kitchensanctuary.com) |
+| 7 | Jamaican chicken curry | Chicken curry with spiced shredded cabbage | Keralan chicken curry | Chicken Curry Recipe (indianhealthyrecipes.com) |
+| 8 | Leftover chicken curry | Thai chicken curry | Chicken curry for one | 9 Comforting Chicken Curries From Around the World (seriouseats.com) (½) |
+| 9 | Authentic chicken curry | Maylasian chicken curry | Baked chicken curry | SIMPLE CHICKEN CURRY WITH COCONUT MILK (video) |
+| 10 | Caribbean chicken curry | Chicken katsu curry | – | – |
+
+Kontrolný dopyt – všetky systémy vrátia kuracie kari. BBC Food má jednu chybu (kari zo sladkých zemiakov a cíceru, bez kuraťa). Na celom webe sú dve kolekcie receptov (½).
+
+==== 12. garlic butter prawns ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Prawns with garlic butter | Prawns with garlic butter | Garlic prawns | Garlic prawns recipe (bbc.co.uk) |
+| 2 | Spanish garlic prawns | <color red>Whole brill, jamón butter and crispy quisquilla prawns</color> | Shrimp de Jonghe | Garlic Prawns (Shrimp) (recipetineats.com) |
+| 3 | Garlic and chilli prawns | Tandoori king prawns with butter sauce | Garlic and chilli prawns | Garlic Butter Prawns Recipe (Ready in 25 Min) (andy-cooks.com) |
+| 4 | Singapore butter prawns | Jamaican curried prawns (½) | Pil pil prawns | Garlic Butter Shrimp (Prawns) (daenskitchen.com) |
+| 5 | Garlic and paprika prawns | Dublin Bay prawns, lovage purée and boxty (½) | Jumbo prawns with tomatoes and garlic | Garlic Butter Prawns (marionskitchen.com) |
+| 6 | <color red>Rosemary and garlic bread</color> | Balsamic prawns with cherry tomatoes and creamy polenta (½) | Spanish garlic prawns | Garlic Butter Prawns (khinskitchen.com) |
+| 7 | Jumbo prawns with tomatoes and garlic | Sugar-cured prawns with fried sweet potatoes and hot and sour pineapple (½) | Tandoori king prawns with butter sauce | Garlic Butter Prawns Recipe: Quick, Simple & Flavorful Dinner (video) |
+| 8 | Tandoori king prawns with butter sauce | Roasted garlic and gochujang prawn pasta with cream cheese garlic bread | <color red>Halibut with prawn butter sauce</color> | – |
+| 9 | Prawn toast with quick sweet chilli sauce (½) | Angela's tapas – prawns, cod fritters, clams, padron peppers and chorizo (½) | Prawn, garlic and parsley pasta | – |
+| 10 | Prawn toast with sweet and sour chilli sauce (½) | Lorighittas e gamberons (½) | – | – |
+
+Náš index vráti krevety s cesnakom a maslom; chyby sú až na 6.–10. mieste (cesnakový chlieb, krevetové toasty ½), kde sa zhodla len časť dopytu. BBC Food vráti rôzne jedlá s krevetami, kde cesnak ani maslo nie sú hlavné (½), Google (site:) halibuta s krevetovou omáčkou. Na celom webe sú všetky výsledky recepty na garlic butter prawns.
+
+==== 13. chocolate cake without eggs ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Vegan chocolate cake | <color red>Chocolate mousse cake</color> | Eggless chocolate cake | Eggless Chocolate Cake Recipe (indianhealthyrecipes.com) |
+| 2 | Eggless chocolate cake | Vegan Halloween marble cake (½) | Dark and sumptuous chocolate cake | Eggless chocolate cake recipe (bbcgoodfood.com) |
+| 3 | Dark and sumptuous chocolate cake | <color red>Chocolate hazelnut cake</color> | Vegan chocolate cake | No eggs No Butter – How To Make Chocolate Cake Without Egg (video) |
+| 4 | Sticky chocolate cake | <color red>Hairy Bikers' Black Forest cake</color> | Vegan chocolate cupcakes | Moist Eggless Chocolate Cake (cakesbymk.com) |
+| 5 | Chocolate biscuit cake | <color red>Chocolate salame</color> | <color red>Chocolate hazelnut cake</color> | Moist Chocolate Cake (No eggs, No dairy) (apronandwhisk.com) |
+| 6 | Chocolate crispy cakes | <color red>Chocolate and chestnut Christmas log</color> | Vegan chocolate and beetroot cake | Eggless Chocolate Cake (moversandbakers.co.uk) |
+| 7 | Chocolate fridge cake | <color red>Simple chocolate fudge cake</color> | <color red>Flourless chocolate cake</color> | Chocolate Depression Cake (egg-free, dairy-free) (budgetbytes.com) |
+| 8 | Chocolate cornflake cakes | <color red>Mary Berry's yule log</color> | <color red>5 ingredient chocolate cake</color> | Eggless Chocolate Cake (aseasyasapplepie.com) |
+| 9 | Chocolate bar fridge cake | <color red>Perfect chocolate brownies</color> | <color red>Dairy-free chocolate cake</color> | Easy Eggless Chocolate Cake (dinnerthendessert.com) |
+| 10 | Vegan chocolate and beetroot cake | <color red>Easiest ever banana cake</color> | <color red>Chocolate olive oil cake</color> | – |
+
+Najlepší príklad pre slovo „without“: náš index ho mení na vylúčenie vajec v ingredienciách (MUST_NOT), preto je všetkých 10 koláčov bez vajec. BBC Food „without“ ignoruje a vráti 9 receptov s vajcami. Google (site:) nájde 5 koláčov bez vajec, ale od 5. miesta pridá koláče s vajcami (Chocolate hazelnut, Flourless, 5 ingredient, Dairy-free). Na celom webe sú samé recepty bez vajec.
+
+==== 14. pulled pork ====
+
+^ # ^ náš index ^ BBC Food ^ Google (site:) ^ Google (celý web) ^
+| 1 | Pulled pork | Pulled pork | Pulled pork | Pulled pork (bonvivani.sk) |
+| 2 | Goan pulled pork | Lemon and tarragon pulled pork with walnut mayonnaise | Easy slow cooker pulled pork | <color red>Pulled pork (en.wikipedia.org)</color> |
+| 3 | Lemon and tarragon pulled pork with walnut mayonnaise | Spiced pulled pork with sage and onion stuffing | Hairy Bikers' carnitas | Trhané mäso - Pulled Pork recept (lenivakucharka.sk) |
+| 4 | Spiced pulled pork with sage and onion stuffing | Pressure cooker pulled pork | Pulled pork tacos | Trhané bravčové mäso Pulled pork (fotorecept) (varecha.pravda.sk) |
+| 5 | Pulled pork with spicy coleslaw | Pulled pork with spicy coleslaw | Pulled pork with spicy coleslaw | Pulled Pork - Coolinári (coolinari.sk) |
+| 6 | Pressure cooker pulled pork | Slow cooker chipotle pulled pork | Slow cooker chipotle pulled pork | Pulled Pork / trhané bravčové mäso so šalátom (biggreenegg.sk) |
+| 7 | Slow cooker chipotle pulled pork | Goan pulled pork | Five-spice pulled pork with spicy slaw | Pulled pork, keď sa sen stáva skutočnosťou (dunajskostredsky.sk) |
+| 8 | Five-spice pulled pork with spicy slaw | Pulled pork tacos | Spiced pulled pork with sage and onion stuffing | Pulled pork v rúre: trhané bravčové z liatinového hrnca (milestone66.hu) |
+| 9 | Easy slow cooker pulled pork | Coriander chicken and fennel seeds and rosemary pulled pork vol-au-vents (½) | Lemon and tarragon pulled pork with walnut mayonnaise | Pulled pork - Trhané mäso (muzvkuchyni.sk) |
+| 10 | <color red>Barbecue pulled chicken with sweet potato wedges</color> | Easy slow cooker pulled pork | – | – |
+
+Kontrolný dopyt – všetky systémy nájdu recepty na pulled pork. Náš index má jednu chybu na 10. mieste (pulled chicken). Na celom webe sú hlavne slovenské recepty (bonvivani, varecha…) a Wikipédia (0).

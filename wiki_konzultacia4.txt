@@ -6,11 +6,13 @@
 
 ===== 1. Hotový Spark kód =====
 
-Popísaný v [[user:dominik.mojto:3_konzultacia|Konzultácii 3]]: ''spark/recipes_extract.py'' (recepty), ''spark/wiki_extract.py'' + ''wiki_regex.py'' (Wikipédia, 27 GB), ''spark/join_wiki.py'' (join). Výstup ''recipes_enriched'' (10 068 receptov + atribúty z Wikipédie) je vstupom pre Lucene index.
+Popísaný v [[user:dominik.mojto:Konzultácia_3|Konzultácii 3]]: ''spark/recipes_extract.py'' (recepty), ''spark/wiki_extract.py'' + ''wiki_regex.py'' (Wikipédia, 27 GB), ''spark/join_wiki.py'' (join). Výstup ''recipes_enriched'' (full outer join: 10 068 receptov s atribútmi z Wikipédie + 22 917 jedál z Wikipédie bez receptu) je vstupom pre Lucene index.
 
 ===== 2. Návrh indexu (PyLucene) =====
 
-PyLucene 10 (Lucene 10.0.0) v Dockeri (image ''coady/pylucene:10'', ''Dockerfile'', služba ''app''). Index sa vytvára **raz** z Parquetu (''python main.py lindex''): **10 068 dokumentov, 13,2 MB, 13 s**. Jeden dokument = jeden recept.
+PyLucene 10 (Lucene 10.0.0) v Dockeri (image ''coady/pylucene:10'', ''Dockerfile'', služba ''app''). Index sa vytvára **raz** z Parquetu (''python main.py lindex''): **32 985 dokumentov, 24,5 MB, 21 s**. Dva typy dokumentov (pole ''type''):
+  * **recept** (10 068, z toho 8 788 s jedlom z Wikipédie) – BBC polia + polia jeho jedla z Wikipédie,
+  * **článok Wikipédie** (22 917) – jedlo, nápoj alebo surovina z Wikipédie, ku ktorej BBC nemá recept (napr. Rosół, Kvass); má len vlastné polia ''article_*''.
 
 [[https://github.com/dodo6104/vinf-bbc-food-wiki/blob/main/lucene_index.py|lucene_index.py]]
 
@@ -26,15 +28,27 @@ PyLucene 10 (Lucene 10.0.0) v Dockeri (image ''coady/pylucene:10'', ''Dockerfile
 | ''rating_count'', ''servings'' | IntField, uložené | BBC | Range dopyty, popularita |
 | ''prep_minutes'', ''total_minutes'' | IntField, uložené | BBC | Range dopyt na čas (z ''PT30M'') |
 | ''dish'' | TextField, uložené | Wikipédia | pripojené jedlo („Chicken chasseur“) |
-| ''dish_alias'' | TextField (viac hodnôt) | Wikipédia | iné názvy + redirecty: „poulet chasseur“, „hunter's chicken“ |
-| ''origin'' | TextField (viac hodnôt), uložené | Wikipédia | krajina a región pôvodu („France“) |
+| ''dish_alias'' | TextField (viac hodnôt) | Wikipédia | iné názvy + redirecty: „poulet chasseur“, „hunter's chicken“ – **len pri konkrétnych jedlách**, všeobecné články (Curry, Potato) majú desiatky redirectov na varianty („curry of bengali“), ktoré by robili šum |
+| ''origin'' | TextField (viac hodnôt), uložené | Wikipédia | krajina a región pôvodu („France“), bez vágnych hodnôt („Worldwide“) |
+| ''origin_exact'' | KeywordField (viac hodnôt) | Wikipédia | presná krajina pre filter národnosti – „Greece“ ≠ „Ancient Greece“ |
 | ''dish_ingredients'' | TextField (viac hodnôt), uložené | Wikipédia | typické hlavné ingrediencie jedla |
 | ''wiki_cuisine'', ''wiki_category'', ''course'' | TextField (viac hodnôt) | Wikipédia | „French cuisine“, „Chicken dishes“, „Dessert“ |
 | ''wiki_ingredients'' | TextField (viac hodnôt) | Wikipédia | pripojené články ingrediencií („Cream“, „Garlic“) |
 | ''wiki_abstract'' | TextField, uložené | Wikipédia | prvý odstavec článku o jedle |
 | ''url'', ''wiki_url'' | StoredField | oba | odkazy vo výsledkoch, nevyhľadáva sa v nich |
+| ''type'' | KeywordField, uložené | – | ''recipe'' / ''wiki'', filter „len recepty“ |
+| ''boost'' | DoubleDocValuesField | – | váha dokumentu: recept 1,0, článok Wikipédie 0,5 |
+| ''article_title'', ''article_alias'', ''article_origin'', ''article_ingredients'', ''article_category'', ''article_course'', ''article_abstract'' | TextField | Wikipédia | polia článkov bez receptu – rovnaký obsah ako ''dish'', ''dish_alias'', ''origin''…, ale **oddelené**, aby články nemenili BM25 štatistiky polí receptov |
 
-**Analyzéry** (''PerFieldAnalyzerWrapper''): textové polia – ''StandardTokenizer'' → ''EnglishPossessiveFilter'' → ''LowerCaseFilter'' → ''ASCIIFoldingFilter'' („Niçoise“ = „nicoise“) → anglické stopwords → ''PorterStemFilter'' („chickens“ = „chicken“). Polia ''id'', ''diet'', ''ingredient'' – ''KeywordAnalyzer''. Medzi hodnotami viachodnotového poľa je medzera 100 pozícií, aby fráza nespojila dva rôzne aliasy. Skórovanie: **BM25**.
+**Boost receptov:** články Wikipédie sú v indexe, aby sa dalo hľadať aj v jedlách, ku ktorým BBC recept nemá, ale recepty majú prednosť. Každý dopyt sa obalí ''FunctionScoreQuery.boostByValue(dopyt, DoubleValuesSource.fromDoubleField("boost"))'' – skóre článku sa vynásobí 0,5. Články majú vlastné polia (''article_*''): keby zdieľali polia s receptami, zmenilo by sa idf a priemerná dĺžka polí ''dish'', ''origin''… a tým aj poradie receptov. Takto je poradie receptov rovnaké ako pred pridaním článkov. Filtre na hodnotenie, čas a diétu články vyradia prirodzene (tieto polia nemajú), dopyt s „without“ sa obmedzí na recepty. Prepínač ''--recipes-only'' vráti len recepty.
+
+^ dopyt ^ výsledok ^
+| ''rosol'' | [wiki] Rosół – BBC recept nemá, nájde sa len článok |
+| ''Polish soup'' | [wiki] Cucumber soup, Krupnik, Sour cereal soup, Czernina (origin Poland) |
+| ''poulet chasseur'' | 1.–4. recepty chicken chasseur / Hunter's chicken, 6. [wiki] Chasseur (sauce) |
+| ''--like-dish rosol'' | recepty s ingredienciami Rosółu z Wikipédie (chicken, noodle, broth): Chicken noodle soup… |
+
+**Analyzéry** (''PerFieldAnalyzerWrapper''): textové polia – ''StandardTokenizer'' → ''EnglishPossessiveFilter'' → ''LowerCaseFilter'' → ''ASCIIFoldingFilter'' („Niçoise“ = „nicoise“) → anglické stopwords → ''PorterStemFilter'' („chickens“ = „chicken“). Polia ''id'', ''diet'', ''ingredient'', ''origin_exact'' – ''KeywordAnalyzer''. Medzi hodnotami viachodnotového poľa je medzera 100 pozícií, aby fráza nespojila dva rôzne aliasy. Skórovanie: **BM25**.
 
 ===== 3. Typy dopytov =====
 
@@ -48,6 +62,16 @@ PyLucene 10 (Lucene 10.0.0) v Dockeri (image ''coady/pylucene:10'', ''Dockerfile
 | Range | ''DoubleField/IntField.newRangeQuery'' | „rated above 4“ → ''rating > 4'', ''servings:[2 TO 4]'' |
 | Prefix | ''PrefixQuery'' | ''choco*'' |
 | DisjunctionMax | ''DisjunctionMaxQuery'' | každé slovo sa hľadá vo všetkých poliach, počíta sa najlepšie pole (+0,1 × ostatné) |
+| FunctionScore | ''FunctionScoreQuery.boostByValue'' | skóre × hodnota poľa ''boost'' (článok Wikipédie × 0,5) |
+| Phrase (bonus) | ''PhraseQuery'' so slop 2 ako SHOULD | „butter chicken“ → bonus, ak sú slová vedľa seba: //Butter chicken// pred //Peanut butter chicken// |
+
+**Frázový bonus (susedné slová):** bez úvodzoviek sa každé slovo hľadá samostatne, takže dokument, kde sú slová ďaleko od seba, dostal rovnaké body ako dokument, kde sú vedľa seba (pri športe: „Stanley Cup“ vs. hráč menom Stanley, ktorý vyhral nejaký pohár). Ku každému dopytu sa preto pridá **voliteľná** (SHOULD) ''PhraseQuery'' celého textu dopytu (slop 2 = najviac 2 slová medzi) cez polia ''name'', ''dish'', ''dish_alias'', ''keywords'', ''description'' a polia článkov. Povinná časť dopytu sa nemení, bonus len posunie hore dokumenty so slovami pri sebe.
+
+^ variant (merané pred doplnením spoločných hodnotení) ^ P@5 wiki / kontrolné / všetky ^ poznámka ^
+| bez bonusu | 0,86 / 1,00 / 0,90 | „butter chicken“ → 1. Peanut butter chicken; „chocolate orange“ → 1. Duck à l'orange |
+| + bonus za **dvojice** susedných slov | 0,86 / 0,85 / 0,86 | škodí: „garlic butter prawns“ 1,00 → 0,40 („garlic butter“ vytiahlo Garlic butter, scones a ružičkový kel s cesnakovým maslom), „mary berry“ posilnilo iné recepty Mary Berry |
+| **+ bonus za celú frázu, váha 1,0** (použité) | **0,86 / 1,00 / 0,90** | 1. Butter chicken; „chocolate orange“ 10/10; „lemon chicken“ bez Lemon meringue pie |
+| + celá fráza, váha 2,0 | 0,86 / 0,95 / 0,89 | príliš silné, „chicken curry“ kleslo |
 
 **DisjunctionMax:** ''MultiFieldQueryParser'' skóre zo všetkých polí sčítava – slovo, ktoré je v názve, ingredienciách aj vo wiki poliach („garlic“), prebilo zvyšok dopytu a „garlic butter prawns“ vrátilo cesnakový chlieb. Preto sa dopyt rozparsuje a každé slovo/fráza/fuzzy prepíše na ''DisjunctionMaxQuery'' cez všetky polia s ich váhami.
 
@@ -58,7 +82,7 @@ PyLucene 10 (Lucene 10.0.0) v Dockeri (image ''coady/pylucene:10'', ''Dockerfile
 | „prep time under 20 minutes“, „ready in under 30 minutes“ | Range ''prep_minutes ≤ 20'', ''total_minutes ≤ 30'' |
 | „vegan“, „gluten-free“ | Term ''diet:vegan'' (FILTER) |
 | „without eggs“ | MUST_NOT ''ingredients/name:egg'' |
-| „French“ | FILTER ''cuisine:french OR wiki_cuisine:french OR origin:France'' (''resources/demonyms.json'') |
+| „French“ | FILTER ''cuisine:french OR wiki_cuisine:french OR origin_exact:France'' (''resources/demonyms.json'') |
 
 **Dopyt cez Wikipédiu** (''--like-dish''): nájde jedlo podľa ľubovoľného názvu, zoberie jeho hlavné ingrediencie z Wikipédie a hľadá recepty, ktoré obsahujú čo najviac z nich (''ConstantScoreQuery'' za každú ingredienciu, ''minimumShouldMatch'' = polovica, triedenie podľa počtu zhôd a hodnotenia).
 
@@ -78,23 +102,48 @@ docker compose run --rm app python main.py compare-indexes
 Starý = vlastný TF index z 1. časti (klasické idf), nový = PyLucene (BM25 + polia z Wikipédie). Top 3 (''python main.py compare-indexes'', celé v ''data/compare_indexes.json''):
 
 ^ dopyt ^ starý index ^ Lucene ^ lepší ^
-| Slow cooker chicken dishes rated above 4 | Slow cooker butter chicken, **Slow cooker macaroni cheese**, Slow cooker roast chicken | Slow cooker chicken curry, Slow cooker butter chicken, Slow cooker paprika chicken (všetky > 4) | Lucene – filter hodnotenia, len kuracie |
+| Slow cooker chicken dishes rated above 4 | Slow cooker butter chicken, **Slow cooker macaroni cheese**, Slow cooker roast chicken | Slow cooker chicken stew, Slow cooker chicken curry, Slow cooker chicken soup (všetky > 4) | Lucene – filter hodnotenia, len kuracie |
 | … with prep time under 20 minutes | ignoruje čas | 0 výsledkov | nikto – BBC má čas prípravy len v pásmach (najmenšie „less than 30 mins“) |
-| French chicken dishes with mushrooms and wine | Wild mushroom soup, Creamy mushroom sauce, Leftover chicken and mushroom risotto | Poached chicken in white wine, Creamy mushroom sauce, **Chicken chasseur** for a crowd | Lucene – vďaka origin = France |
-| poulet chasseur | Slow cooker chicken chasseur, Chicken chasseur for a crowd, Chicken chasseur, (4. Poulet sauté au vinaigre) | Chicken chasseur ×3, **Hunter's chicken** | Lucene – alias z Wikipédie |
-| hlavné ingrediencie chicken chasseur | recepty s „chasseur“ v názve | Coq au vin, Beef bourguignon, Chicken chasseur (všetkých 6 ingrediencií) | Lucene – zoznam ingrediencií z Wikipédie |
+| French chicken dishes with mushrooms and wine | Wild mushroom soup, Creamy mushroom sauce, Leftover chicken and mushroom risotto | Poached chicken in white wine, **Coq au vin blanc**, Creamy mushroom sauce (5. Chicken chasseur for a crowd) | Lucene – vďaka origin = France |
+| poulet chasseur | Slow cooker chicken chasseur, Chicken chasseur for a crowd, Chicken chasseur, (4. Poulet sauté au vinaigre) | Chicken chasseur ×3, (4.) **Hunter's chicken** | Lucene – alias z Wikipédie |
+| hlavné ingrediencie chicken chasseur | recepty s „chasseur“ v názve | Coq au vin, Beef bourguignon, Beef stroganoff (všetkých 6 ingrediencií) | Lucene – zoznam ingrediencií z Wikipédie |
 | chocolate cake without eggs | Easy chocolate cake (s vajcami) | **Vegan chocolate cake**, **Eggless chocolate cake** | Lucene – MUST_NOT |
-| garlic butter prawns | **Prawns with garlic butter**, Spanish garlic prawns | Spanish garlic prawns, Garlic and chilli prawns, Prawns with garlic butter | starý index |
-| mary berry scones | Mary Berry's scones, Plain scones…, Sultana scones | Mary Berry's scones, Mary Berry's drop scones, Mary Berry's pavlova | podobné |
+| garlic butter prawns | **Prawns with garlic butter**, Spanish garlic prawns | Prawns with garlic butter, Spanish garlic prawns, Garlic and chilli prawns | podobné |
+| mary berry scones | Mary Berry's scones, Plain scones…, Sultana scones | Mary Berry's scones, Mary Berry's drop scones, Mary Berry's pavlova | starý index (pri top 10: 9/10 scones vs. 3/10) |
 | chiken currry (preklep) | Indian fish curry | Easy Chinese chicken curry, Easy chicken curry (fuzzy) | Lucene |
 
 ^ rýchlosť ^ starý index ^ Lucene ^
-| načítanie | 0,6 s (celý JSON do pamäte) | 0,8 s (štart JVM + otvorenie indexu) |
+| načítanie | 0,7 s (celý JSON do pamäte) | 1,3 s (štart JVM + otvorenie indexu) |
 | jeden dopyt | 0,1 – 10 ms | 15 – 50 ms, fuzzy ~200 ms |
-| veľkosť | 12,7 MB | 13,2 MB (+ uložené polia a polia z Wikipédie) |
+| veľkosť | 12,7 MB (10 068 receptov) | 24,5 MB (10 068 receptov + 22 917 článkov Wikipédie, vrátane uložených polí) |
 
 Starý index je rýchlejší (malý slovník, žiadne filtre), Lucene je presnejší: na 4 z 5 otázok z 1. časti odpovedá správne, starý index na žiadnu z otázok, ktoré potrebujú Wikipédiu.
 
-===== 6. Testy =====
+===== 6. Pomáha Wikipédia vo vyhľadávaní? =====
 
-''test_lucene.py'' (10 testov: filtre z prirodzeného jazyka, alias z Wikipédie, fráza, fuzzy, range, MUST_NOT, národnosť, ''--like-dish''). Spolu s testami regexov a indexera 50 testov, všetky prechádzajú.
+Porovnanie starý vs. nový index mieša dve zmeny (BM25 aj Wikipédiu). Preto ešte **ten istý Lucene index a rovnaké dopyty** – raz so všetkými poľami, raz len s poľami z BBC (''LuceneSearcher(use_wiki=False)'', ''eval_search.py''). Hodnotia sa len recepty (''recipes_only''), články Wikipédie bez receptu sa do P@5 nerátajú. Relevantnosť top 5 je posúdená ručne (''tests/search_judgments.json'': 1 relevantný, 0,5 čiastočne).
+
+^ dopyt ^ P@5 len BBC ^ P@5 s Wikipédiou ^ čo pomohlo ^
+| poulet chasseur | 0,60 | 0,80 | alias → „Hunter's chicken“ |
+| French chicken dishes with mushrooms and wine | 0,60 | 0,60 | origin = France → chicken chasseur, coq au vin blanc; šum: hruška v bielom víne (jedlo „White wine“) |
+| Spanish cold soup | **0,00** | **1,00** | gazpacho, ajo blanco: origin Spain + kategória Cold soups |
+| Scottish soup | 0,40 | 1,00 | cullen skink, cock-a-leekie: origin Scotland (BBC má len „British“) |
+| Italian dessert | 0,80 | 1,00 | affogato, tiramisu: origin Italy + kategórie |
+| Greek dessert | 0,20 | 0,80 | galaktoboureko; bez Wikipédie hlavne Greek salad |
+| makhani chicken | **0,00** | 0,80 | alias „murgh makhani“ → Butter chicken |
+| melanzane alla parmigiana | 0,30 | 1,00 | alias → Aubergine parmigiana |
+| Japanese noodle dishes | 1,00 | 0,90 | slovo „noodle“ v názvoch stačí aj bez Wikipédie |
+| Indian vegetarian curry | 0,70 | 0,90 | |
+| **priemer – dopyty na jedlo/pôvod** | **0,46** | **0,88** | |
+| chicken curry | 1,00 | 1,00 | kontrolné dopyty – BBC text stačí |
+| garlic butter prawns | 1,00 | 1,00 | „Rosemary and garlic bread“ kleslo z top 5 (recepty s krevetami majú jedlo Prawn) |
+| chocolate cake without eggs | 1,00 | 1,00 | |
+| pulled pork | 1,00 | 1,00 | |
+| **priemer – kontrolné dopyty** | **1,00** | **1,00** | |
+| **priemer – všetky** | **0,61** | **0,91** | |
+
+Wikipédia výrazne pomáha pri dopytoch na pôvod a iné názvy jedál (P@5 0,46 → 0,88), pri bežných dopytoch neuškodí (1,00 → 1,00). Hodnotenia sú **spoločné (pooling)** pre oba varianty, BBC Food vyhľadávanie aj Google ([[user:dominik.mojto:Konzultácia_5|Konzultácia 5]]): ohodnotený je každý recept, ktorý sa v niektorom top 5 objavil, podľa rovnakých kritérií (''tests/search_judgments.json''). Predtým sa neohodnotené výsledky rátali ako 0, čo hlavne variantu len s BBC poľami znevýhodňovalo (napr. Chashu pork ramen, Yasai yaki soba pri „Japanese noodle dishes“) – pôvodne 0,34 / 1,00 / 0,53.
+
+===== 7. Testy =====
+
+''test_lucene.py'' (11 testov: filtre z prirodzeného jazyka, alias z Wikipédie, fráza, frázový bonus, fuzzy, range, MUST_NOT, národnosť, ''--like-dish''). Spolu s testami regexov a indexera 58 testov, všetky prechádzajú.

@@ -1,0 +1,1688 @@
+{
+  "bbc_only": {
+    "poulet chasseur": [
+      {
+        "name": "Chicken chasseur",
+        "dish": "Chicken chasseur",
+        "origin": "France",
+        "cuisine": "French"
+      },
+      {
+        "name": "Chicken chasseur for a crowd",
+        "dish": "Chicken chasseur",
+        "origin": "France",
+        "cuisine": "French"
+      },
+      {
+        "name": "Poulet sauté au vinaigre",
+        "dish": null,
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "Slow cooker chicken chasseur",
+        "dish": "Chicken chasseur",
+        "origin": "France",
+        "cuisine": "French"
+      },
+      {
+        "name": "Roast chicken with waffles",
+        "dish": "Roast chicken",
+        "origin": "",
+        "cuisine": "American"
+      }
+    ],
+    "French chicken dishes with mushrooms and wine": [
+      {
+        "name": "Sautéed chicken with wine and morel mushrooms",
+        "dish": "Chicken as food",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Poached chicken in white wine",
+        "dish": "White wine",
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "Creamy white wine chicken",
+        "dish": "Chicken as food",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Chicken and red wine casserole",
+        "dish": "Casserole",
+        "origin": "Europe",
+        "cuisine": null
+      },
+      {
+        "name": "French dressing",
+        "dish": "French dressing",
+        "origin": "United States",
+        "cuisine": "French"
+      },
+      {
+        "name": "Cheat’s chicken bourguignon",
+        "dish": null,
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "Slow-braised ox cheek with confit garlic, mushrooms and French beans",
+        "dish": null,
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Poulet sauté au vinaigre",
+        "dish": null,
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "French dip sandwich",
+        "dish": "French dip",
+        "origin": "United States, Los Angeles, California",
+        "cuisine": "American"
+      },
+      {
+        "name": "Chicken with creamy mushroom sauce",
+        "dish": "Chicken as food",
+        "origin": "",
+        "cuisine": null
+      }
+    ],
+    "Spanish cold soup": [
+      {
+        "name": "Cold kimchi noodles",
+        "dish": "Noodles",
+        "origin": "from 4, 000 years ago",
+        "cuisine": "Korean"
+      },
+      {
+        "name": "Spanish omelette",
+        "dish": "Spanish omelette",
+        "origin": "Spain",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Spanish-style fish stew",
+        "dish": "Fish stew",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Spanish tortilla",
+        "dish": "Spanish omelette",
+        "origin": "Spain",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Easy Spanish chicken",
+        "dish": "Chicken as food",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Spanish-style tortilla",
+        "dish": "Tortilla",
+        "origin": "Mexico, Central America, Southwestern United States, also worldwide",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Spanish seafood stew",
+        "dish": "Stew",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Spanish tomato bread",
+        "dish": "Bread",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Spanish garlic prawns",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Green garden soup",
+        "dish": "Soup",
+        "origin": "",
+        "cuisine": "British"
+      }
+    ],
+    "Scottish soup": [
+      {
+        "name": "Perfect Scottish tablet",
+        "dish": null,
+        "origin": "",
+        "cuisine": "British"
+      },
+      {
+        "name": "Full Scottish skillet breakfast",
+        "dish": "Breakfast",
+        "origin": "",
+        "cuisine": "British"
+      },
+      {
+        "name": "Cullen skink with quails’ eggs and scallops",
+        "dish": "Cullen skink",
+        "origin": "Scotland, Moray",
+        "cuisine": "British"
+      },
+      {
+        "name": "Scottish cranachan with a wee twist",
+        "dish": "Cranachan",
+        "origin": "Scotland",
+        "cuisine": "British"
+      },
+      {
+        "name": "Traditional cullen skink",
+        "dish": "Cullen skink",
+        "origin": "Scotland, Moray",
+        "cuisine": "British"
+      },
+      {
+        "name": "Cullen skink",
+        "dish": "Cullen skink",
+        "origin": "Scotland, Moray",
+        "cuisine": "British"
+      },
+      {
+        "name": "Easy cock-a-leekie soup",
+        "dish": "Cock-a-leekie",
+        "origin": "Scotland",
+        "cuisine": "British"
+      },
+      {
+        "name": "Glazed phirni with Scottish strawberries compôte",
+        "dish": "Phirni",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Scotch broth",
+        "dish": "Scotch broth",
+        "origin": "Scotland",
+        "cuisine": "British"
+      },
+      {
+        "name": "Cauliflower soup",
+        "dish": "Soup",
+        "origin": "",
+        "cuisine": null
+      }
+    ],
+    "Italian dessert": [
+      {
+        "name": "Italian Christmas pudding cake",
+        "dish": "Cake",
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Italian strawberry and chocolate chunk cake",
+        "dish": "Cake",
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Victoria(ish) sponge dessert",
+        "dish": "Dessert",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Tiramisu affogato",
+        "dish": "Affogato",
+        "origin": "Italy",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Poached peaches with zabaglione",
+        "dish": "Peach",
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Torta nera (chocolate walnut tart)",
+        "dish": null,
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Lemon and ricotta tart",
+        "dish": "Tart",
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Italian meringue with fruit compôte",
+        "dish": "Meringue",
+        "origin": "France, Italy, Europe",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Italian chicken casserole",
+        "dish": "Casserole",
+        "origin": "Europe",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Tiramisu",
+        "dish": "Tiramisu",
+        "origin": "Italy, Veneto, Friuli-Venezia Giulia",
+        "cuisine": "Italian"
+      }
+    ],
+    "Greek dessert": [
+      {
+        "name": "Victoria(ish) sponge dessert",
+        "dish": "Dessert",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Greek apricots",
+        "dish": "Apricot",
+        "origin": "",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Greek salad",
+        "dish": "Greek salad",
+        "origin": "",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Easy Greek salad",
+        "dish": "Greek salad",
+        "origin": "",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Greek salad dressing",
+        "dish": "Salad dressing",
+        "origin": "",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Greek-style beans",
+        "dish": "Bean",
+        "origin": "",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Greek-style moussaka",
+        "dish": "Moussaka",
+        "origin": "Egypt, Greece, Middle East, Levant, The Balkans and Eastern Mediterranean",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Greek-style potatoes",
+        "dish": "Potato",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Greek yoghurt dip",
+        "dish": "Dipping sauce",
+        "origin": "",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Greek lamb with potatoes",
+        "dish": "Lamb and mutton",
+        "origin": "",
+        "cuisine": "Greek"
+      }
+    ],
+    "makhani chicken": [
+      {
+        "name": "Dal makhani",
+        "dish": "Dal makhani",
+        "origin": "Indian subcontinent, Punjab",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Rigatoni makhani with fried aubergine",
+        "dish": null,
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Chicken paprikash",
+        "dish": "Chicken paprikash",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Engagement chicken",
+        "dish": "Engagement chicken",
+        "origin": "",
+        "cuisine": "British"
+      },
+      {
+        "name": "Chicken fricassée",
+        "dish": "Fricassee",
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "Chicken pie",
+        "dish": "Chicken and mushroom pie",
+        "origin": "Great Britain",
+        "cuisine": "British"
+      },
+      {
+        "name": "Hunter's chicken",
+        "dish": "Chicken chasseur",
+        "origin": "France",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Chicken Marsala",
+        "dish": "Chicken marsala",
+        "origin": "Italy, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Tuscan chicken",
+        "dish": "Chicken as food",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Jerk chicken",
+        "dish": "Chicken as food",
+        "origin": "",
+        "cuisine": "Caribbean"
+      }
+    ],
+    "melanzane alla parmigiana": [
+      {
+        "name": "Spaghetti alla melanzane",
+        "dish": null,
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Risotto alla Parmigiana",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Lasagne aubergine melanzane",
+        "dish": null,
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Aubergine parmigiana",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Chicken parmigiana",
+        "dish": "Chicken parmesan",
+        "origin": "United States",
+        "cuisine": "American"
+      },
+      {
+        "name": "Parmigiana melanzana",
+        "dish": "Eggplant",
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Aubergine parmigiana",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Aubergine parmigiana with chicken",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Classic aubergine parmigiana",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Smoky aubergine parmigiana",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      }
+    ],
+    "Japanese noodle dishes": [
+      {
+        "name": "Chashu pork ramen",
+        "dish": "Ramen",
+        "origin": "East Asia",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Curry udon",
+        "dish": "Udon",
+        "origin": "",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Veggie stir-fried noodles (Yasai yaki soba)",
+        "dish": "Chow mein",
+        "origin": "China, Guangdong",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Sweet miso-marinated salmon with soba noodles",
+        "dish": "Salmon",
+        "origin": "",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Easy ramen noodles",
+        "dish": "Ramen",
+        "origin": "East Asia",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Gyoza (Japanese dumplings)",
+        "dish": "Jiaozi",
+        "origin": "China, East Asia",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Nutty Japanese pancakes",
+        "dish": "Okonomiyaki",
+        "origin": "Japan, Hiroshima, Osaka",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Japanese soufflé cheesecake",
+        "dish": "Cheesecake",
+        "origin": "Ancient Greece",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Yaki udon noodles",
+        "dish": "Udon",
+        "origin": "",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Udon noodle soup",
+        "dish": "Noodle soup",
+        "origin": "China, East Asia and Southeast Asia",
+        "cuisine": "Japanese"
+      }
+    ],
+    "Indian vegetarian curry": [
+      {
+        "name": "Southern Indian mixed vegetable curry (Avial)",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Indian salad",
+        "dish": "Salad",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Bhindi bhaji",
+        "dish": "Bhaji",
+        "origin": "India, Pakistan, Nepal and Bangladesh, Indian subcontinent",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Potato and pea curry",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Paneer curry and roti",
+        "dish": "Roti",
+        "origin": "Indian subcontinent",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Paneer and roasted vegetable curry",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Potato and edamame curry",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Saag aloo with roasted gobi curry",
+        "dish": "Saag",
+        "origin": "Bengal, Bihar, Haryana, Jharkhand, Odisha, Punjab, Sindh, Uttarakhand",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Indian-spiced potato wraps",
+        "dish": "Wrap (food)",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Anardana chana (pomegranate and chickpea curry)",
+        "dish": null,
+        "origin": "",
+        "cuisine": "Indian"
+      }
+    ],
+    "chicken curry": [
+      {
+        "name": "Chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Maylasian chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Thai and South-East Asian"
+      },
+      {
+        "name": "Mild chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Thai chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Thai and South-East Asian"
+      },
+      {
+        "name": "Easy chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Authentic chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Pakistani"
+      },
+      {
+        "name": "Jamaican chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Caribbean"
+      },
+      {
+        "name": "Caribbean chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Caribbean"
+      },
+      {
+        "name": "Punjabi chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Leftover chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Indian"
+      }
+    ],
+    "garlic butter prawns": [
+      {
+        "name": "Prawns with garlic butter",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Spanish garlic prawns",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Garlic and chilli prawns",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Singapore butter prawns",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": "Thai and South-East Asian"
+      },
+      {
+        "name": "Garlic and paprika prawns",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Jumbo prawns with tomatoes and garlic",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Halibut with prawn butter sauce",
+        "dish": "Halibut",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Prawn, garlic and parsley pasta",
+        "dish": "Pasta",
+        "origin": "Italy",
+        "cuisine": null
+      },
+      {
+        "name": "Tandoori king prawns with butter sauce",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Roasted garlic and gochujang prawn pasta with cream cheese garlic bread",
+        "dish": "Pasta",
+        "origin": "Italy",
+        "cuisine": null
+      }
+    ],
+    "chocolate cake without eggs": [
+      {
+        "name": "Vegan chocolate cake",
+        "dish": "Chocolate cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Eggless chocolate cake",
+        "dish": "Chocolate cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Sticky chocolate cake",
+        "dish": "Chocolate cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Dark and sumptuous chocolate cake",
+        "dish": "Chocolate cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Chocolate crispy cakes",
+        "dish": "Cake",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Chocolate biscuit cake",
+        "dish": "Biscuit cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Chocolate fridge cake",
+        "dish": "Cake",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Chocolate cornflake cakes",
+        "dish": "Cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Chocolate bar fridge cake",
+        "dish": "Cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Vegan chocolate and beetroot cake",
+        "dish": "Beetroot cake",
+        "origin": "Western Europe",
+        "cuisine": null
+      }
+    ],
+    "pulled pork": [
+      {
+        "name": "Pulled pork",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Goan pulled pork",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Pulled pork tacos",
+        "dish": "Taco",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Pulled pork with spicy coleslaw",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Pressure cooker pulled pork",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Slow cooker chipotle pulled pork",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Easy slow cooker pulled pork",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Lemon and tarragon pulled pork with walnut mayonnaise",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Spiced pulled pork with sage and onion stuffing",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Five-spice pulled pork with spicy slaw",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "Thai and South-East Asian"
+      }
+    ]
+  },
+  "with_wiki": {
+    "poulet chasseur": [
+      {
+        "name": "Chicken chasseur",
+        "dish": "Chicken chasseur",
+        "origin": "France",
+        "cuisine": "French"
+      },
+      {
+        "name": "Slow cooker chicken chasseur",
+        "dish": "Chicken chasseur",
+        "origin": "France",
+        "cuisine": "French"
+      },
+      {
+        "name": "Chicken chasseur for a crowd",
+        "dish": "Chicken chasseur",
+        "origin": "France",
+        "cuisine": "French"
+      },
+      {
+        "name": "Hunter's chicken",
+        "dish": "Chicken chasseur",
+        "origin": "France",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Poulet sauté au vinaigre",
+        "dish": null,
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "Chicken schnitzel with fried eggs and parsley salad",
+        "dish": "Schnitzel",
+        "origin": "Central Europe",
+        "cuisine": null
+      },
+      {
+        "name": "Chicken schnitzel",
+        "dish": "Schnitzel",
+        "origin": "Central Europe",
+        "cuisine": null
+      },
+      {
+        "name": "Chicken kyiv",
+        "dish": "Chicken Kiev",
+        "origin": "Russian Empire",
+        "cuisine": null
+      },
+      {
+        "name": "Chicken kyiv",
+        "dish": "Chicken Kiev",
+        "origin": "Russian Empire",
+        "cuisine": "East European"
+      },
+      {
+        "name": "Homemade chicken kiev",
+        "dish": "Chicken Kiev",
+        "origin": "Russian Empire",
+        "cuisine": null
+      }
+    ],
+    "French chicken dishes with mushrooms and wine": [
+      {
+        "name": "Poached chicken in white wine",
+        "dish": "White wine",
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "Coq au vin blanc",
+        "dish": "French wine",
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "Creamy mushroom sauce",
+        "dish": "Mushroom sauce",
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "Roast pear and poached pear in white wine",
+        "dish": "White wine",
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "Chicken chasseur for a crowd",
+        "dish": "Chicken chasseur",
+        "origin": "France",
+        "cuisine": "French"
+      },
+      {
+        "name": "Stuffed chicken legs with mushrooms and cheese",
+        "dish": "Chicken as food",
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "Slow cooker chicken chasseur",
+        "dish": "Chicken chasseur",
+        "origin": "France",
+        "cuisine": "French"
+      },
+      {
+        "name": "Coq au vin with crème fraîche mash",
+        "dish": "Coq au vin",
+        "origin": "France",
+        "cuisine": "French"
+      },
+      {
+        "name": "Cheat’s chicken bourguignon",
+        "dish": null,
+        "origin": "",
+        "cuisine": "French"
+      },
+      {
+        "name": "Chicken chasseur",
+        "dish": "Chicken chasseur",
+        "origin": "France",
+        "cuisine": "French"
+      }
+    ],
+    "Spanish cold soup": [
+      {
+        "name": "Cucumber gazpacho",
+        "dish": "Gazpacho",
+        "origin": "Spain, Portugal, Andalusia, Alentejo, Algarve",
+        "cuisine": null
+      },
+      {
+        "name": "Nigel Slater's gazpacho",
+        "dish": "Gazpacho",
+        "origin": "Spain, Portugal, Andalusia, Alentejo, Algarve",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Gazpacho shots with pimenton and caraway seed twists",
+        "dish": "Shot (drink)",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Ajo blanco",
+        "dish": "Ajoblanco",
+        "origin": "Spain, Andalusia",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Fresh tomato and strawberry gazpacho",
+        "dish": "Gazpacho",
+        "origin": "Spain, Portugal, Andalusia, Alentejo, Algarve",
+        "cuisine": null
+      },
+      {
+        "name": "Gazpacho Hispaniola",
+        "dish": null,
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Marmitako (Basque fish stew)",
+        "dish": "Tuna pot",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Spanish-style fish stew",
+        "dish": "Fish stew",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Fideos con caballa with beetroot, orange and goats' cheese salad",
+        "dish": null,
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Charred tomato gazpacho, heritage tomatoes and garden flowers",
+        "dish": null,
+        "origin": "",
+        "cuisine": "Spanish"
+      }
+    ],
+    "Scottish soup": [
+      {
+        "name": "Easy cock-a-leekie soup",
+        "dish": "Cock-a-leekie",
+        "origin": "Scotland",
+        "cuisine": "British"
+      },
+      {
+        "name": "Cullen skink with wholemeal soda bread",
+        "dish": "Cullen skink",
+        "origin": "Scotland, Moray",
+        "cuisine": null
+      },
+      {
+        "name": "Cullen skink",
+        "dish": "Cullen skink",
+        "origin": "Scotland, Moray",
+        "cuisine": "British"
+      },
+      {
+        "name": "Traditional cullen skink",
+        "dish": "Cullen skink",
+        "origin": "Scotland, Moray",
+        "cuisine": "British"
+      },
+      {
+        "name": "Cullen skink with quails’ eggs and scallops",
+        "dish": "Cullen skink",
+        "origin": "Scotland, Moray",
+        "cuisine": "British"
+      },
+      {
+        "name": "Scotch broth",
+        "dish": "Scotch broth",
+        "origin": "Scotland",
+        "cuisine": "British"
+      },
+      {
+        "name": "How to make Scotch broth",
+        "dish": "Scotch broth",
+        "origin": "Scotland",
+        "cuisine": "British"
+      }
+    ],
+    "Italian dessert": [
+      {
+        "name": "Affogato",
+        "dish": "Affogato",
+        "origin": "Italy",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Tiramisu affogato",
+        "dish": "Affogato",
+        "origin": "Italy",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Baked peaches with crushed amaretti",
+        "dish": "Peach",
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Italian Christmas pudding cake",
+        "dish": "Cake",
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Espresso martini tiramisu",
+        "dish": "Tiramisu",
+        "origin": "Italy, Veneto, Friuli-Venezia Giulia",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Tiramisu",
+        "dish": "Tiramisu",
+        "origin": "Italy, Veneto, Friuli-Venezia Giulia",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Vegan tiramisu",
+        "dish": "Tiramisu",
+        "origin": "Italy, Veneto, Friuli-Venezia Giulia",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Gluten-free cheesecake",
+        "dish": "Cheesecake",
+        "origin": "Ancient Greece",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Tiramisù piccoli",
+        "dish": null,
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Iced berries with limoncello white chocolate sauce",
+        "dish": "Berry",
+        "origin": "",
+        "cuisine": "Italian"
+      }
+    ],
+    "Greek dessert": [
+      {
+        "name": "Rhubarb and custard ekmek trifle",
+        "dish": "Trifle",
+        "origin": "England",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Galaktoboureko with orange syrup",
+        "dish": "Galaktoboureko",
+        "origin": "Greece",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Baklava cheesecake",
+        "dish": "Cheesecake",
+        "origin": "Ancient Greece",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Greek apricots",
+        "dish": "Apricot",
+        "origin": "",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Greek-style chicken traybake",
+        "dish": "Cookie",
+        "origin": "",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Mediterranean-style lamb chop traybake",
+        "dish": "Cookie",
+        "origin": "",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Kourabiedes",
+        "dish": "Ghorayeba",
+        "origin": "Maghreb, West Asia, Balkans, Crimea",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Loukoumathes (tiny syrup doughnuts)",
+        "dish": "Lokma",
+        "origin": "Mesopotamia",
+        "cuisine": "Greek"
+      },
+      {
+        "name": "Courgette, strawberry and basil cake",
+        "dish": "Vasilopita",
+        "origin": "Greece, Cyprus",
+        "cuisine": null
+      }
+    ],
+    "makhani chicken": [
+      {
+        "name": "Butter chicken",
+        "dish": "Butter chicken",
+        "origin": "Delhi",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Easy butter chicken",
+        "dish": "Butter chicken",
+        "origin": "Delhi",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Seema's butter chicken",
+        "dish": "Butter chicken",
+        "origin": "Delhi",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Peanut butter chicken",
+        "dish": "Butter chicken",
+        "origin": "Delhi",
+        "cuisine": null
+      },
+      {
+        "name": "James Martin's butter chicken",
+        "dish": "Butter chicken",
+        "origin": "Delhi",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Slow cooker butter chicken",
+        "dish": "Butter chicken",
+        "origin": "Delhi",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Butter chicken with onion, broccoli and spinach bhajis",
+        "dish": "Butter chicken",
+        "origin": "Delhi",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Old Dehli-style butter chicken with naan",
+        "dish": "Butter chicken",
+        "origin": "Delhi",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Bengali butter chicken",
+        "dish": "Butter chicken",
+        "origin": "Delhi",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Dal makhani",
+        "dish": "Dal makhani",
+        "origin": "Indian subcontinent, Punjab",
+        "cuisine": "Indian"
+      }
+    ],
+    "melanzane alla parmigiana": [
+      {
+        "name": "Aubergine parmigiana with halloumi croutons",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Aubergine parmigiana",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Aubergine parmigiana with chicken",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Air fryer aubergine parmigiana",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Aubergine parmigiana",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Classic aubergine parmigiana",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Smoky aubergine parmigiana",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Spaghetti alla melanzane",
+        "dish": null,
+        "origin": "",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Risotto alla Parmigiana",
+        "dish": "Parmigiana",
+        "origin": "Italy, Calabria, Campania, Apulia, Sicily",
+        "cuisine": "Italian"
+      },
+      {
+        "name": "Pasta alla Norma",
+        "dish": "Pasta alla Norma",
+        "origin": "Italy, Sicily",
+        "cuisine": "Italian"
+      }
+    ],
+    "Japanese noodle dishes": [
+      {
+        "name": "Instant noodles",
+        "dish": "Instant noodles",
+        "origin": "Japan, Originally East Asia, Southeast Asia, and South Asia",
+        "cuisine": null
+      },
+      {
+        "name": "Udon noodle soup",
+        "dish": "Noodle soup",
+        "origin": "China, East Asia and Southeast Asia",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Easy ramen noodles",
+        "dish": "Ramen",
+        "origin": "East Asia",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Yaki udon noodles",
+        "dish": "Udon",
+        "origin": "",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Teriyaki chicken noodles",
+        "dish": "Chicken soup",
+        "origin": "",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Miso aubergine with noodles",
+        "dish": "Eggplant",
+        "origin": "",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Chilli beef udon noodles",
+        "dish": "Udon",
+        "origin": "",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Miso vegetable noodle bowl",
+        "dish": null,
+        "origin": "",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Chilli steak noodle broth",
+        "dish": "Broth",
+        "origin": "",
+        "cuisine": "Japanese"
+      },
+      {
+        "name": "Chilled udon noodles with sesame vinaigrette",
+        "dish": "Udon",
+        "origin": "",
+        "cuisine": "Japanese"
+      }
+    ],
+    "Indian vegetarian curry": [
+      {
+        "name": "Microwave vegetable curry",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Coconut curry sauce",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Vegetable curry with quick naan breads",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Paneer and roasted vegetable curry",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Easy vegetable curry",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Butter bean and vegetable curry with lime pickle",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Southern Indian mixed vegetable curry (Avial)",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Curry sauce",
+        "dish": "Curry",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Easy veggie massaman curry",
+        "dish": "Massaman curry",
+        "origin": "Thailand",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "How to make curry paste",
+        "dish": "Curry paste",
+        "origin": "",
+        "cuisine": "Indian"
+      }
+    ],
+    "chicken curry": [
+      {
+        "name": "Maylasian chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Thai and South-East Asian"
+      },
+      {
+        "name": "Mild chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "1970s-style chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": null
+      },
+      {
+        "name": "Thai chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Thai and South-East Asian"
+      },
+      {
+        "name": "Easy chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Jungle chicken curry with rice",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Thai and South-East Asian"
+      },
+      {
+        "name": "Jamaican chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Caribbean"
+      },
+      {
+        "name": "Leftover chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Authentic chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Pakistani"
+      },
+      {
+        "name": "Caribbean chicken curry",
+        "dish": "Chicken curry",
+        "origin": "Indian subcontinent, Southeast Asia, Southern Africa, British Isles and Caribbean",
+        "cuisine": "Caribbean"
+      }
+    ],
+    "garlic butter prawns": [
+      {
+        "name": "Prawns with garlic butter",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Spanish garlic prawns",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Garlic and chilli prawns",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": "Spanish"
+      },
+      {
+        "name": "Singapore butter prawns",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": "Thai and South-East Asian"
+      },
+      {
+        "name": "Garlic and paprika prawns",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Rosemary and garlic bread",
+        "dish": "Garlic bread",
+        "origin": "United States",
+        "cuisine": null
+      },
+      {
+        "name": "Jumbo prawns with tomatoes and garlic",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Tandoori king prawns with butter sauce",
+        "dish": "Prawn",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Prawn toast with quick sweet chilli sauce",
+        "dish": "Shrimp toast",
+        "origin": "Hong Kong",
+        "cuisine": "Chinese"
+      },
+      {
+        "name": "Prawn toast with sweet and sour chilli sauce",
+        "dish": "Shrimp toast",
+        "origin": "Hong Kong",
+        "cuisine": "Chinese"
+      }
+    ],
+    "chocolate cake without eggs": [
+      {
+        "name": "Vegan chocolate cake",
+        "dish": "Chocolate cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Eggless chocolate cake",
+        "dish": "Chocolate cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Dark and sumptuous chocolate cake",
+        "dish": "Chocolate cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Sticky chocolate cake",
+        "dish": "Chocolate cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Chocolate biscuit cake",
+        "dish": "Biscuit cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Chocolate crispy cakes",
+        "dish": "Cake",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Chocolate fridge cake",
+        "dish": "Cake",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Chocolate cornflake cakes",
+        "dish": "Cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Chocolate bar fridge cake",
+        "dish": "Cake",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Vegan chocolate and beetroot cake",
+        "dish": "Beetroot cake",
+        "origin": "Western Europe",
+        "cuisine": null
+      }
+    ],
+    "pulled pork": [
+      {
+        "name": "Pulled pork",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Goan pulled pork",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "Indian"
+      },
+      {
+        "name": "Lemon and tarragon pulled pork with walnut mayonnaise",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Spiced pulled pork with sage and onion stuffing",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Pulled pork with spicy coleslaw",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Pressure cooker pulled pork",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": null
+      },
+      {
+        "name": "Slow cooker chipotle pulled pork",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Five-spice pulled pork with spicy slaw",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "Thai and South-East Asian"
+      },
+      {
+        "name": "Easy slow cooker pulled pork",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": "American"
+      },
+      {
+        "name": "Barbecue pulled chicken with sweet potato wedges",
+        "dish": "Pulled pork",
+        "origin": "",
+        "cuisine": null
+      }
+    ]
+  }
+}

@@ -1,4 +1,3 @@
-"""Statistics of the crawl, the downloaded data and the index (Markdown tables)."""
 import os
 import csv
 import json

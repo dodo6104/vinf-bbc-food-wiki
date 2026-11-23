@@ -9,11 +9,13 @@
       "cocoa powder"
     ],
     "ingredient_wiki_titles": [
+      "Vegetable oil",
+      "Milk",
       "Chocolate",
       "Cream",
       "Eggs as food",
-      "Hot chocolate",
-      "Flour"
+      "Flour",
+      "Cocoa bean"
     ]
   },
   {
@@ -27,6 +29,8 @@
     ],
     "ingredient_wiki_titles": [
       "Butter",
+      "Milk",
+      "Salt",
       "Maple syrup",
       "Eggs as food",
       "Flour"
@@ -53,10 +57,13 @@
       "Worcestershire sauce",
       "Chili powder",
       "Thyme",
+      "Black pepper",
       "Bacon",
       "Sausage",
       "Onion",
+      "Sunflower oil",
       "Bread",
+      "Bay leaf",
       "Garlic"
     ]
   },
@@ -75,12 +82,16 @@
     ],
     "ingredient_wiki_titles": [
       "Butter",
+      "Milk",
       "Mozzarella",
+      "Black pepper",
       "Cheddar cheese",
       "Sweet potato",
       "Olive oil",
+      "Spinach",
       "Flour",
       "Onion",
+      "Zucchini",
       "Oregano",
       "Garlic"
     ]
@@ -105,6 +116,7 @@
     ],
     "ingredient_wiki_titles": [
       "Butter",
+      "Salt",
       "Buttermilk",
       "Banana",
       "Eggs as food",
@@ -156,8 +168,8 @@
     "ingredient_wiki_titles": [
       "Butter",
       "Eggs as food",
-      "Hot chocolate",
       "Flour",
+      "Cocoa bean",
       "Dark chocolate"
     ]
   },
@@ -171,6 +183,7 @@
       "British cuisine"
     ],
     "ingredient_wiki_titles": [
+      "Vegetable oil",
       "Banana",
       "Eggs as food",
       "Flour"
@@ -193,6 +206,7 @@
     "ingredient_wiki_titles": [
       "Fruit preserves",
       "Butter",
+      "Milk",
       "Clotted cream",
       "Eggs as food",
       "Flour"
@@ -240,9 +254,13 @@
     ],
     "ingredient_wiki_titles": [
       "Butter",
+      "Salt",
+      "Carrot",
+      "Orange (fruit)",
       "Eggs as food",
       "Cream cheese",
-      "Flour"
+      "Flour",
+      "Walnut"
     ]
   },
   {
@@ -265,7 +283,8 @@
       "Icing (food)",
       "Golden syrup",
       "Eggs as food",
-      "Flour"
+      "Flour",
+      "Cinnamon"
     ]
   },
   {
@@ -283,9 +302,13 @@
     ],
     "ingredient_wiki_titles": [
       "Butter",
+      "Milk",
       "Parmesan",
       "Dijon mustard",
       "Thyme",
+      "Redcurrant sauce",
+      "Celery",
+      "Black pepper",
       "Cheddar cheese",
       "Olive oil",
       "Flour",
@@ -318,7 +341,10 @@
     ],
     "ingredient_wiki_titles": [
       "Butter",
-      "Flour"
+      "Apple",
+      "Salt",
+      "Flour",
+      "Cinnamon"
     ]
   },
   {
@@ -343,8 +369,11 @@
       "British cuisine"
     ],
     "ingredient_wiki_titles": [
+      "Milk",
+      "Salt",
       "Eggs as food",
-      "Flour"
+      "Flour",
+      "Sunflower oil"
     ]
   }
 ]

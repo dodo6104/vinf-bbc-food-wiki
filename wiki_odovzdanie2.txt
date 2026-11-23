@@ -1,0 +1,82 @@
+====== 2. odovzdanie – BBC Food + Wikipédia ======
+
+**Termín:** 09.12.2026 · **GitHub:** [[https://github.com/dodo6104/vinf-bbc-food-wiki|github.com/dodo6104/vinf-bbc-food-wiki]] · **ZIP:** ''vinf-bbc-food-wiki_odovzdanie2.zip''
+
+Vyhľadávač nad 10 068 receptami z BBC Food (1. časť) obohatený o Wikipédiu – pôvod jedla, iné názvy, typické ingrediencie, kategórie. Podrobnosti: [[user:dominik.mojto:Konzultácia_3|Konzultácia 3]] (Spark, Wikipédia, join), [[user:dominik.mojto:Konzultácia_4|Konzultácia 4]] (PyLucene, starý vs. nový index), [[user:dominik.mojto:Konzultácia_5|Konzultácia 5]] (porovnanie s Google a BBC).
+
+{{:user:dominik.mojto:architektura_uml.png?900|Tok dát: Spark joby a PyLucene}}
+
+===== 1. Spark =====
+
+  * Spark 4.0.1 Standalone v Dockeri: 1 master + 2 workeri (4 jadrá, 3 GB), zdieľaný priečinok namiesto HDFS, výstupy v Parquete.
+  * Joby: ''recipes_extract.py'' (60 s), ''wiki_extract.py'' (27 GB dump, 44 min), ''join_wiki.py'' (3 min).
+  * Kód z 1. časti sa nemenil: Spark paralelne volá pôvodnú ''extract()'' z ''extractor.py''; výstup je zhodný s ''recipes.tsv''. Problém: Hadoop preskakuje súbory začínajúce na „_“ (13 receptov) → workerom sa rozdelí zoznam ciest.
+
+===== 2. Wikipedia dump =====
+
+  * ''enwiki-20261101-pages-articles'' (27 GB bz2) sa číta bez rozbalenia, po stránkach (oddeľovač ''</page>''), v 806 častiach paralelne.
+  * Regexy: title, namespace, redirect, text; jedlo = ''Infobox food'' **alebo** jedlová kategória **alebo** prvá veta „X is a … dish/beer/…“.
+  * Čistenie: infobox podľa párových ''{{ }}'', z hodnôt sa odstránia odkazy, šablóny, referencie, HTML a obrázky; redirecty sa spoja s jedlami → aliasy.
+  * Výsledok: **24 509 jedál**, **104 242 mien** (názvy + alternate_name + redirecty).
+
+===== 3. Join =====
+
+**Prečo:** BBC vie, ako jedlo uvariť, Wikipédia vie, odkiaľ je a ako sa ešte volá („poulet chasseur“ = chicken chasseur, „makhani“ = butter chicken).
+
+**Ako:** tri equi-joiny na normalizovanom názve – **jedlo** (n-gram názvu receptu končiaci hlavným slovom = článok/redirect), **kuchyňa** (French → French cuisine), **ingrediencia** (ID ingrediencie BBC = článok). Pri viacerých zhodách vyhrá najdlhšia, potom článok s infoboxom. Jedlá sa pripájajú **full outer joinom** – v indexe sú aj jedlá z Wikipédie bez receptu.
+
+^ prepojenie ^ receptov ^ unikátnych wiki stránok ^
+| jedlo | 8 788 (87 %) | 1 592 |
+| kuchyňa | 5 298 | 22 |
+| ingrediencie | 10 051 | 730 |
+| **spolu** | **10 066 z 10 068** | **1 957** |
+
+**Indexované atribúty z Wikipédie:** iné názvy jedla (aliasy, redirecty), pôvod (krajina, región), typické ingrediencie, kategórie („Cold soups“), kuchyňa, chod, abstrakt. Zaujímavé sú, lebo BBC ich nemá – napr. gazpacho nemá na BBC kuchyňu, cullen skink len „British“.
+
+===== 4. PyLucene index =====
+
+32 985 dokumentov (10 068 receptov + 22 917 jedál z Wikipédie s polovičnou váhou), 24,5 MB, BM25.
+
+^ polia ^ typ ^ prečo ^
+| ''name'', ''description'', ''keywords'', ''ingredients'', ''instructions'', ''category'', ''cuisine'', ''author'' | TextField | text receptu z BBC, hľadá sa po slovách (stemming) |
+| ''dish'', ''dish_alias'', ''origin'', ''wiki_cuisine'', ''wiki_category'', ''dish_ingredients'', ''wiki_ingredients'', ''course'', ''wiki_abstract'' | TextField | atribúty z Wikipédie |
+| ''article_*'' | TextField | to isté pre jedlá bez receptu – oddelené, aby nemenili BM25 štatistiky receptov |
+| ''id'', ''type'', ''diet'', ''ingredient'', ''origin_exact'' | KeywordField | presné filtre (vegan, krajina), neanalyzujú sa |
+| ''rating'' / ''rating_count'', ''servings'', ''prep_minutes'', ''total_minutes'' | DoubleField / IntField | Range dopyty („rated above 4“) |
+| ''boost'' | DoubleDocValuesField | váha dokumentu: recept 1,0, jedlo z Wikipédie 0,5 |
+| ''url'', ''wiki_url'' | StoredField | len na zobrazenie |
+
+**Dopyty:** Boolean (MUST / FILTER / MUST_NOT – „without eggs“), Term (diéta), Range (hodnotenie, čas), Phrase + frázový bonus, Fuzzy (preklepy), Prefix, DisjunctionMax (slovo vo všetkých poliach), FunctionScore (váha dokumentu).
+
+===== 5. Vyhodnotenie =====
+
+**Starý vs. nový index** (10 dopytov, top 10, [[user:dominik.mojto:Konzultácia_4|Konzultácia 4]]): Lucene vyhral 6, starý index 1 (pri „mary berry scones“). Lucene vyhráva vďaka filtrom, MUST_NOT, fuzzy a Wikipédii; je pomalší (15–50 ms vs. 0,1–10 ms na dopyt), ale stále dosť rýchly. Samotná Wikipédia zvýšila P@5 z 0,61 na 0,91.
+
+**Náš index vs. Google a BBC Food** (14 dopytov, ručne hodnotené, [[user:dominik.mojto:Konzultácia_5|Konzultácia 5]] – aj všetky top 10):
+
+^ dopyt (P@5) ^ náš index ^ BBC Food ^ Google (site:bbc) ^ Google (celý web) ^
+| poulet chasseur | **0,80** | 0,00 | 0,20 | 0,80 |
+| French chicken dishes with mushrooms and wine | 0,60 | 0,00 | **1,00** | 1,00 |
+| Spanish cold soup | **1,00** | 0,20 | **1,00** | 0,80 |
+| Scottish soup | **1,00** | 0,80 | **1,00** | 0,60 |
+| Italian dessert | **1,00** | 0,60 | **1,00** | 0,40 |
+| Greek dessert | **0,80** | 0,20 | **0,80** | 0,40 |
+| makhani chicken | 0,80 | 0,20 | **1,00** | 0,80 |
+| melanzane alla parmigiana | **1,00** | 0,00 | **1,00** | 1,00 |
+| Japanese noodle dishes | **0,90** | 0,00 | **0,90** | 0,50 |
+| Indian vegetarian curry | **0,90** | 0,50 | **0,90** | 0,50 |
+| chicken curry | **1,00** | **1,00** | **1,00** | 0,90 |
+| garlic butter prawns | **1,00** | 0,60 | **1,00** | 1,00 |
+| chocolate cake without eggs | **1,00** | 0,10 | 0,80 | 1,00 |
+| pulled pork | **1,00** | **1,00** | **1,00** | 0,80 |
+| **priemer P@5** | **0,91** | 0,37 | 0,90 | 0,75 |
+| **priemer P@10** | **0,79** | 0,31 | 0,70 | 0,62 |
+
+  * Náš index je na úrovni Google obmedzeného na BBC a výrazne lepší ako vyhľadávanie na BBC Food, ktoré pri 4 dopytoch nevráti nič.
+  * Google lepšie chápe význam („French chicken…“ → coq au vin), náš index zase pozná iné názvy jedál (Hunter's chicken) a „without“.
+  * Google na celom webe je iný korpus; pri kategóriách vracia zoznamy receptov a Wikipédiu namiesto receptu.
+
+===== 6. GitHub a ZIP =====
+
+  * [[https://github.com/dodo6104/vinf-bbc-food-wiki|github.com/dodo6104/vinf-bbc-food-wiki]] – návod na spustenie v ''README.md''
+  * ''vinf-bbc-food-wiki_odovzdanie2.zip'' – kód, testy (58, všetky prechádzajú) a hodnotenia; bez stiahnutých dát a indexu

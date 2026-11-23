@@ -1,28 +1,3 @@
-"""Search in the PyLucene index (lucene_index.py).
-
-    docker compose run --rm app python main.py lsearch "poulet chasseur"
-    docker compose run --rm app python main.py lsearch "slow cooker chicken rated above 4"
-    docker compose run --rm app python main.py lsearch 'name:"chicken curry" AND NOT ingredients:coconut'
-    docker compose run --rm app python main.py lsearch --like-dish "chicken chasseur"
-
-Query types used:
-  Boolean   - the final query is a BooleanQuery: MUST (text), FILTER (ranges, diets), MUST_NOT ("without X");
-              the user can also write AND / OR / NOT / + / - (classic Lucene syntax)
-  Term      - exact filters on keyword fields: diet:vegan, ingredient:chicken
-  Phrase    - "chicken chasseur" (quotes), alias phrases
-  Fuzzy     - chiken~ (typos, Levenshtein distance <= 2)
-  Range     - IntField / DoubleField range queries: rating >= 4, prep_minutes <= 20
-  Prefix    - choco* (wildcard)
-  Field     - field:value for any indexed field (origin:france, author:"mary berry")
-
-Natural-language parts of a query are recognized with regexes and turned into structured
-queries before the rest goes to the MultiFieldQueryParser:
-  "rated above 4"            -> DoubleField range  rating > 4
-  "prep time under 20 min"   -> IntField range     prep_minutes <= 20
-  "ready in under 30 minutes"-> IntField range     total_minutes <= 30
-  "vegan", "gluten-free"     -> TermQuery filter   diet:vegan, diet:gluten_free
-  "without eggs"             -> MUST_NOT           ingredients:eggs
-"""
 import os
 import re
 import json
@@ -31,9 +6,8 @@ import time
 import lucene
 
 from config import RESOURCES_DIR
-from lucene_index import init_lucene, make_analyzer, LUCENE_INDEX_DIR, SEARCH_FIELDS
+from lucene_index import init_lucene, make_analyzer, LUCENE_INDEX_DIR, SEARCH_FIELDS, BBC_FIELDS
 
-# "french" -> ["France"]: nationality in a query -> countries of origin from Wikipedia
 with open(os.path.join(RESOURCES_DIR, "demonyms.json"), encoding="utf-8") as f:
     DEMONYMS = json.load(f)
 RE_DEMONYM = re.compile(r"\b(" + "|".join(sorted(map(re.escape, DEMONYMS), key=len, reverse=True)) + r")\b", re.I)
@@ -57,23 +31,30 @@ RE_SPACES = re.compile(r"\s+")
 
 DOUBLE_FIELDS = {"rating"}
 EPS = 1e-9
-ALL_FIELDS = "_all"   # placeholder field of the parser, rewritten to all SEARCH_FIELDS
-TIE_BREAKER = 0.1     # weight of the non-best fields in a DisjunctionMaxQuery
+ALL_FIELDS = "_all"
+TIE_BREAKER = 0.1
+
+PHRASE_FIELDS = {"name": 3.0, "dish_alias": 2.5, "dish": 2.0, "keywords": 1.5, "description": 1.0,
+                 "article_title": 3.0, "article_alias": 2.5}
+PHRASE_SLOP = 2
+PHRASE_BOOST = 1.0
+RE_QUERY_SYNTAX = re.compile(r'["():~*\[\]^{}]|\b(?:AND|OR|NOT)\b')
 
 
 class LuceneSearcher:
-    def __init__(self, index_dir=LUCENE_INDEX_DIR):
+    def __init__(self, index_dir=LUCENE_INDEX_DIR, use_wiki=True):
         init_lucene()
+        self.use_wiki = use_wiki
+        self.fields = SEARCH_FIELDS if use_wiki else {f: b for f, b in SEARCH_FIELDS.items() if f in BBC_FIELDS}
         from java.nio.file import Paths
         from org.apache.lucene.index import DirectoryReader
         from org.apache.lucene.search import IndexSearcher
         from org.apache.lucene.store import FSDirectory
 
         self.reader = DirectoryReader.open(FSDirectory.open(Paths.get(index_dir)))
-        self.searcher = IndexSearcher(self.reader)  # BM25Similarity by default
+        self.searcher = IndexSearcher(self.reader)
         self.analyzer = make_analyzer()
 
-    # --- query building ----------------------------------------------------------
     def range_query(self, field, low=None, high=None):
         from org.apache.lucene.document import IntField, DoubleField
         if field in DOUBLE_FIELDS:
@@ -83,14 +64,6 @@ class LuceneSearcher:
                                       2**31 - 1 if high is None else int(high))
 
     def text_query(self, text, fields=None):
-        """Lucene query syntax -> Query.
-
-        Default fields: every term / phrase / fuzzy / prefix becomes a DisjunctionMaxQuery over
-        SEARCH_FIELDS (the best field counts fully, the others with TIE_BREAKER). A plain sum over
-        17 fields would over-reward words repeated in many fields (name, ingredients, wiki
-        ingredients, dish, ...): "garlic butter prawns" returned garlic bread before
-        "Prawns with garlic butter".
-        """
         if fields is None:
             from org.apache.lucene.queryparser.classic import QueryParser
             parser = QueryParser(ALL_FIELDS, self.analyzer)
@@ -102,7 +75,6 @@ class LuceneSearcher:
         return self.multi_field_query(text, fields)
 
     def to_dismax(self, query):
-        """Rewrite every '_all:x' leaf query into a DisjunctionMaxQuery over SEARCH_FIELDS."""
         from java.util import ArrayList
         from org.apache.lucene.index import Term
         from org.apache.lucene.search import (BooleanQuery, BoostQuery, DisjunctionMaxQuery, FuzzyQuery,
@@ -121,7 +93,7 @@ class LuceneSearcher:
 
         def per_field(make):
             disjuncts = ArrayList()
-            for field, boost in SEARCH_FIELDS.items():
+            for field, boost in self.fields.items():
                 disjuncts.add(BoostQuery(make(field), boost))
             return DisjunctionMaxQuery(disjuncts, TIE_BREAKER)
 
@@ -152,7 +124,7 @@ class LuceneSearcher:
             term = WildcardQuery.cast_(query).getTerm()
             if term.field() == ALL_FIELDS:
                 return per_field(lambda f: WildcardQuery(Term(f, term.text())))
-        return query  # explicit field:value queries, ranges, ... stay as they are
+        return query
 
     def multi_field_query(self, text, fields):
         from java.util import HashMap
@@ -163,15 +135,12 @@ class LuceneSearcher:
         for field, boost in fields.items():
             boosts.put(field, Float(boost))
         parser = MultiFieldQueryParser(list(fields), self.analyzer, boosts)
-        # in PyLucene the instance method parse() is shadowed by the static overloads
         try:
             return MultiFieldQueryParser.parse(parser, text)
         except lucene.JavaError:
-            # unbalanced quotes, brackets, ... -> search the text literally
             return MultiFieldQueryParser.parse(parser, QueryParser.escape(text))
 
     def understand(self, query):
-        """Natural-language query -> (remaining text, filter queries, must-not queries, notes)."""
         from org.apache.lucene.index import Term
         from org.apache.lucene.search import TermQuery
 
@@ -216,14 +185,14 @@ class LuceneSearcher:
             return " "
 
         def nationality(m):
-            # French -> BBC cuisine "French" OR wiki cuisine "French cuisine" OR dish origin "France"
-            # (not wiki categories: a generic article like "Curry" is in categories of many nations)
             adjective = m.group(1).lower()
-            countries = DEMONYMS[adjective]
-            clauses = [f'cuisine:"{adjective}"', f'wiki_cuisine:"{adjective}"']
-            clauses += [f'origin:"{country}"' for country in countries]
+            countries = DEMONYMS[adjective] if self.use_wiki else []
+            clauses = [f'cuisine:"{adjective}"']
+            if self.use_wiki:
+                clauses.append(f'wiki_cuisine:"{adjective}"')
+            clauses += [f'origin_exact:"{country}"' for country in countries]
             filters.append(self.text_query(" OR ".join(clauses), {"name": 1.0}))
-            notes.append(f"{adjective}: cuisine {adjective} OR origin {' / '.join(countries)}")
+            notes.append(f"{adjective}: cuisine {adjective}" + (f" OR origin {' / '.join(countries)}" if countries else ""))
             return " "
 
         text = RE_NUMERIC.sub(numeric, query)
@@ -231,36 +200,79 @@ class LuceneSearcher:
         text = RE_TIME.sub(cooking_time, text)
         text = RE_DIET.sub(diet, text)
         text = RE_WITHOUT.sub(without, text)
-        if ":" not in text:  # only for natural language, not for explicit field:value queries
+        if ":" not in text and self.use_wiki:
             text = RE_DEMONYM.sub(nationality, text)
         text = RE_SPACES.sub(" ", RE_FILLER.sub(" ", text)).strip()
         return text, filters, must_not, notes
 
-    def build(self, query):
-        from org.apache.lucene.search import BooleanQuery, BooleanClause, MatchAllDocsQuery
+    def analyze(self, text):
+        from org.apache.lucene.analysis.tokenattributes import CharTermAttribute, PositionIncrementAttribute
+        stream = self.analyzer.tokenStream("name", text)
+        term = stream.addAttribute(CharTermAttribute.class_)
+        increment = stream.addAttribute(PositionIncrementAttribute.class_)
+        stream.reset()
+        tokens, position = [], -1
+        while stream.incrementToken():
+            position += increment.getPositionIncrement()
+            tokens.append((term.toString(), position))
+        stream.end()
+        stream.close()
+        return tokens
+
+    def phrase_bonus(self, text):
+        from java.util import ArrayList
+        from org.apache.lucene.index import Term
+        from org.apache.lucene.search import BoostQuery, DisjunctionMaxQuery, PhraseQuery
+
+        if RE_QUERY_SYNTAX.search(text):
+            return None
+        tokens = self.analyze(text)
+        if len(tokens) < 2:
+            return None
+        disjuncts = ArrayList()
+        for field, boost in PHRASE_FIELDS.items():
+            if field not in self.fields:
+                continue
+            builder = PhraseQuery.Builder()
+            builder.setSlop(PHRASE_SLOP)
+            for word, position in tokens:
+                builder.add(Term(field, word), position - tokens[0][1])
+            disjuncts.add(BoostQuery(builder.build(), boost))
+        return BoostQuery(DisjunctionMaxQuery(disjuncts, TIE_BREAKER), PHRASE_BOOST)
+
+    def build(self, query, recipes_only=False):
+        from org.apache.lucene.index import Term
+        from org.apache.lucene.search import BooleanQuery, BooleanClause, MatchAllDocsQuery, TermQuery
 
         text, filters, must_not, notes = self.understand(query)
         builder = BooleanQuery.Builder()
         builder.add(self.text_query(text) if text else MatchAllDocsQuery(), BooleanClause.Occur.MUST)
+        bonus = self.phrase_bonus(text) if text else None
+        if bonus is not None:
+            builder.add(bonus, BooleanClause.Occur.SHOULD)
         for q in filters:
             builder.add(q, BooleanClause.Occur.FILTER)
         for q in must_not:
             builder.add(q, BooleanClause.Occur.MUST_NOT)
+        if recipes_only or must_not:
+            builder.add(TermQuery(Term("type", "recipe")), BooleanClause.Occur.FILTER)
         return builder.build(), notes
 
-    def like_dish_query(self, dish):
-        """Recipes containing the main ingredients of a Wikipedia dish (found by any of its names).
+    def boosted(self, query):
+        from org.apache.lucene.search import DoubleValuesSource
+        from org.apache.lucene.queries.function import FunctionScoreQuery
+        return FunctionScoreQuery.boostByValue(query, DoubleValuesSource.fromDoubleField("boost"))
 
-        Every ingredient is a constant-score SHOULD clause, so the score = number of matched
-        ingredients; at least half of them must match.
-        """
+    def like_dish_query(self, dish):
         from org.apache.lucene.search import BooleanQuery, BooleanClause, ConstantScoreQuery
 
-        hits = self.searcher.search(self.text_query(f'"{dish}"', {"dish_alias": 2.0, "dish": 3.0}), 1)
+        fields = {"dish_alias": 2.0, "dish": 3.0, "article_alias": 2.0, "article_title": 3.0}
+        hits = self.searcher.search(self.boosted(self.text_query(f'"{dish}"', fields)), 1)
         if not hits.scoreDocs:
             return None, None
         stored = self.searcher.storedFields().document(hits.scoreDocs[0].doc)
-        title, ingredients = stored.get("dish"), list(stored.getValues("dish_ingredients"))
+        title = stored.get("dish") or stored.get("article_title")
+        ingredients = list(stored.getValues("dish_ingredients")) or list(stored.getValues("article_ingredients"))
         builder = BooleanQuery.Builder()
         for ingredient in ingredients:
             builder.add(ConstantScoreQuery(self.text_query(f'"{ingredient}"', {"ingredients": 1.0})),
@@ -268,8 +280,7 @@ class LuceneSearcher:
         builder.setMinimumNumberShouldMatch(max(1, (len(ingredients) + 1) // 2))
         return builder.build(), f"{title}: {', '.join(ingredients)}"
 
-    # --- searching ---------------------------------------------------------------
-    def search(self, query, top=10, like_dish=False):
+    def search(self, query, top=10, like_dish=False, recipes_only=False):
         from org.apache.lucene.search import Sort, SortField, SortedNumericSortField
 
         start = time.perf_counter()
@@ -281,8 +292,8 @@ class LuceneSearcher:
             sort = Sort([SortField.FIELD_SCORE, SortedNumericSortField("rating", SortField.Type.DOUBLE, True)])
             top_docs = self.searcher.search(lucene_query, top, sort, True)
         else:
-            lucene_query, notes = self.build(query)
-            top_docs = self.searcher.search(lucene_query, top)
+            lucene_query, notes = self.build(query, recipes_only)
+            top_docs = self.searcher.search(self.boosted(lucene_query), top)
 
         stored_fields = self.searcher.storedFields()
         results = []
@@ -291,13 +302,14 @@ class LuceneSearcher:
             results.append({
                 "rank": rank,
                 "score": round(sd.score, 3),
-                "name": d.get("name"),
+                "type": d.get("type"),
+                "name": d.get("name") or d.get("article_title"),
                 "url": d.get("url"),
                 "rating": d.get("rating"),
                 "total_minutes": d.get("total_minutes"),
                 "cuisine": d.get("cuisine"),
                 "dish": d.get("dish"),
-                "origin": ", ".join(d.getValues("origin")),
+                "origin": ", ".join(list(d.getValues("origin")) or list(d.getValues("article_origin"))),
             })
         return {
             "query": query,
@@ -319,7 +331,8 @@ def print_results(res, show_query=True):
         extra = ", ".join(x for x in [
             f"rating {float(r['rating']):.1f}" if r["rating"] else "",
             f"{r['total_minutes']} min" if r["total_minutes"] else "",
-            f"wiki: {r['dish']}" if r["dish"] else "",
+            f"wiki: {r['dish']}" if r["dish"] and r["type"] == "recipe" else "",
             r["origin"],
         ] if x)
-        print(f"{r['rank']:2}. {r['score']:7.3f}  {r['name']}  ({extra})")
+        label = "[wiki] " if r["type"] == "wiki" else ""
+        print(f"{r['rank']:2}. {r['score']:7.3f}  {label}{r['name']}  ({extra})")

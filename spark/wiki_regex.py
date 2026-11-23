@@ -1,26 +1,42 @@
-"""REGEX parsing of a single <page> from the Wikipedia XML dump.
-
-Plain Python without Spark: Spark calls it for every record (wiki_extract.py)
-and it can also be tested on its own (test_wiki_regex.py).
-"""
 import re
 import html
 
 RE_TITLE = re.compile(r"<title>(.*?)</title>")
 RE_NS = re.compile(r"<ns>(\d+)</ns>")
-RE_ID = re.compile(r"<id>(\d+)</id>")  # first <id> in a page = page id (revision id comes later)
+RE_ID = re.compile(r"<id>(\d+)</id>")
 RE_REDIRECT = re.compile(r'<redirect title="([^"]*)"')
 RE_TEXT = re.compile(r"<text\b[^>]*>(.*?)</text>", re.S)
 
-# --- food articles ------------------------------------------------------------
 RE_INFOBOX_FOOD = re.compile(r"\{\{\s*Infobox[ _](?:prepared[ _])?food\b", re.I)
 RE_CATEGORY = re.compile(r"\[\[\s*Category\s*:\s*([^\]|]+?)\s*(?:\|[^\]]*)?\]\]", re.I)
 RE_FOOD_CATEGORY = re.compile(
     r"\b(dishes|cuisine|foods|desserts|cakes|breads|pastries|soups|stews|sauces|"
     r"condiments|salads|sandwiches|cheeses|sausages|confectionery|snack foods|"
-    r"dumplings|noodles|pasta|curries|cookies|pies|puddings)\b", re.I)
+    r"dumplings|noodles|pasta|curries|cookies|pies|puddings|"
+    r"herbs|spices|vegetables|(?<!referring to )fruits?(?! (?:flies|bats|trees|doves|pigeons|of the))|dairy products|"
+    r"drinks|beverages|cocktails|liqueurs|edible(?! (?:plants|oil chemistry))|(?-i:nuts)|legumes|cereals|"
+    r"cooking oils|vegetable oils|"
+    r"sweeteners|seafood|teas)\b", re.I)
 
-# --- infobox ------------------------------------------------------------------
+FOOD_NOUNS = (
+    r"dish|dishes|soup|stew|sauce|bread|flatbread|cake|pastry|pastries|dessert|biscuit|cookie|drink|beverage|"
+    r"cheese|sausage|condiment|spice|snack|salad|sandwich|pie|pudding|curry|noodle|dumpling|porridge|"
+    r"confection|confectionery|candy|delicacy|pancake|liqueur|cocktail|foodstuff|meal|appetizer|broth|"
+    r"casserole|fritter|omelette|tart|bun|dip|jam|pickle|relish|chutney|marinade|seasoning|syrup|custard|"
+    r"jelly|pasta|kebab|pilaf|flour|wine|beer|coffee|liquor|sweetener|ingredient")
+RE_DEFINITION = re.compile(
+    r"^[^.]{0,200}?\b(?:is|are|was)\s+(?:a|an|the|one of the)\b[^.;:()]{0,60}?\b(?:" + FOOD_NOUNS + r")s?\b"
+    r"(?=\s*(?:[,.;(]|$|made|produced|prepared|consisting|composed|that|which|with|from|of|in|originating|"
+    r"typically|usually|commonly|traditionally|served|eaten|popular|flavou?red))", re.I)
+RE_DEFINITION_HINT = re.compile(r"\b(?:is|are|was)\s+(?:a|an|the)\b[^.]{0,80}?\b(?:" + FOOD_NOUNS + r")", re.I)
+RE_NOT_FOOD = re.compile(
+    r"\b(city|town|village|region|province|county|river|company|corporation|brand|restaurant|chain|band|"
+    r"album|song|film|movie|novel|book|magazine|newspaper|television|episode|game|character|person|chef|"
+    r"cook|politician|actor|singer|writer|footballer|player|ship|plant species|genus|species|family of|"
+    r"festival|holiday|tradition|ritual|software|programming|algorithm|mathematical|chemical compound|"
+    r"element|mineral|tool|weapon|vehicle|music|genre|style of|mythology|mythological|folklore|brewery|"
+    r"distillery|winery|factory|facility|grape variet|pottery|ceremony|system|classification|ability)\b", re.I)
+
 RE_BRACES = re.compile(r"\{\{|\}\}")
 RE_FIELD_TOKENS = re.compile(r"\{\{|\}\}|\[\[|\]\]|\|")
 RE_KEY_VALUE = re.compile(r"^\s*([A-Za-z_ ]+?)\s*=(.*)$", re.S)
@@ -32,7 +48,6 @@ INFOBOX_FIELDS = [
 LIST_FIELDS = {"alternate_name", "country", "region", "national_cuisine", "course",
                "type", "main_ingredient", "minor_ingredient", "variations"}
 
-# --- wikitext cleanup ---------------------------------------------------------
 RE_COMMENT = re.compile(r"<!--.*?-->", re.S)
 RE_REF = re.compile(r"<ref\b[^>/]*/>|<ref\b[^>]*>.*?</ref>", re.S | re.I)
 RE_LIST_TEMPLATE = re.compile(r"\{\{\s*(?:hlist|flatlist|plainlist|ubl|unbulleted list|nowrap|lang\|[a-z-]+)\s*\|?", re.I)
@@ -44,17 +59,11 @@ RE_HTML_TAG = re.compile(r"<[^>]+>")
 RE_BR = re.compile(r"<br\s*/?>", re.I)
 RE_QUOTES = re.compile(r"'{2,}")
 RE_LIST_SPLIT = re.compile(r"\s*(?:,|;|\n|\*|\band\b|\bor\b|\bas well as\b)\s*")
-# names may contain "and" ("Bacon, lettuce and tomato", "Trinidad and Tobago",
-# "Central and Eastern Europe"), so they are not split on it
 RE_NAME_SPLIT = re.compile(r"\s*(?:,|;|\n|\*|\bor\b)\s*")
 NAME_FIELDS = {"alternate_name", "variations", "country", "region", "national_cuisine"}
 RE_PARENS = re.compile(r"\s*\([^)]*\)")
 RE_SPACES = re.compile(r"[ \t]+")
 RE_EMPTY_PARENS = re.compile(r"\s*\(\s*(?:[,;]\s*)*\)")
-# templates whose text belongs to the sentence: {{nihongo|'''Sushi'''|寿司}} -> Sushi,
-# {{lang|fr|poulet}} -> poulet
-# Only the opening part is replaced ("{{nihongo|'''Sushi'''|" -> "'''Sushi'''{{"), so the
-# rest of the template, even with nested templates, is removed later by strip_templates.
 RE_NIHONGO = re.compile(r"\{\{\s*nihongo\s*\|([^|{}]*)(\||\}\})", re.I)
 RE_LANG = re.compile(r"\{\{\s*(?:lang|transl)\s*\|[^|{}]*\|([^|{}]*)(\||\}\})", re.I)
 
@@ -64,7 +73,6 @@ def keep_first_arg(m):
 
 
 def parse_page(raw):
-    """<page>...</page> -> dict, or None (only articles, ns=0)."""
     start = raw.find("<page>")
     if start == -1:
         return None
@@ -84,7 +92,6 @@ def parse_page(raw):
 
 
 def find_template(text, start_match):
-    """Return the whole {{...}} from start_match to the matching }} (counts nested {{ }})."""
     depth = 0
     for m in RE_BRACES.finditer(text, start_match.start()):
         depth += 1 if m.group() == "{{" else -1
@@ -94,7 +101,6 @@ def find_template(text, start_match):
 
 
 def strip_templates(text):
-    """Remove all {{...}} templates (including nested ones)."""
     out, depth, last = [], 0, 0
     for m in RE_BRACES.finditer(text):
         if m.group() == "{{":
@@ -111,9 +117,9 @@ def strip_templates(text):
 
 
 def clean_value(value):
-    """Infobox value in wikitext -> plain text (links, templates, refs removed)."""
     value = RE_COMMENT.sub("", value)
     value = RE_REF.sub("", value)
+    value = RE_FILE_LINK.sub("", value)
     value = RE_BR.sub(", ", value)
     value = RE_LIST_TEMPLATE.sub("", value)
     value = strip_templates(value).replace("}}", "")
@@ -125,10 +131,6 @@ def clean_value(value):
 
 
 def split_fields(body):
-    """Split the infobox body on '|' that are not inside nested [[...]] or {{...}}.
-
-    Works for both layouts: one field per line and all fields on one line.
-    """
     parts, templates, links, last = [], 0, 0, 0
     for m in RE_FIELD_TOKENS.finditer(body):
         token = m.group()
@@ -148,17 +150,17 @@ def split_fields(body):
 
 
 def split_list(value, splitter=RE_LIST_SPLIT):
-    """'water, olive oil and garlic (raw)' -> ['water', 'olive oil', 'garlic']."""
     items = []
     for item in splitter.split(RE_PARENS.sub("", value)):
         item = item.strip(" .:-")
+        if "=" in item:
+            continue
         if item and len(item) < 80 and item.lower() not in ("other", "others", "etc", "various", "variable"):
             items.append(item)
     return list(dict.fromkeys(items))
 
 
 def parse_infobox(text):
-    """Fields of {{Infobox food}} as a dict, or None if the article has no such infobox."""
     m = RE_INFOBOX_FOOD.search(text)
     if not m:
         return None
@@ -182,7 +184,6 @@ def parse_infobox(text):
 
 
 def abstract(text, max_len=600):
-    """First paragraph of the article without templates, references and images."""
     text = RE_COMMENT.sub("", text)
     text = RE_REF.sub("", text)
     text = RE_NIHONGO.sub(keep_first_arg, text)
@@ -203,13 +204,24 @@ def abstract(text, max_len=600):
     return ""
 
 
+def food_definition(summary):
+    m = RE_DEFINITION.search(summary)
+    return m is not None and not RE_NOT_FOOD.search(summary[:m.end()])
+
+
 def food_record(page):
-    """Article -> food record, or None if the article is not about food."""
     text = page["text"]
     categories = list(dict.fromkeys(RE_CATEGORY.findall(text)))
     food_categories = [c for c in categories if RE_FOOD_CATEGORY.search(c)]
     infobox = parse_infobox(text)
-    if infobox is None and not food_categories:
+    summary = None
+    signal = "infobox" if infobox is not None else "category" if food_categories else None
+    if (signal is None and not page["title"].startswith("List of") and "(disambiguation)" not in page["title"]
+            and RE_DEFINITION_HINT.search(text[:6000])):
+        summary = abstract(text[:20000])
+        if food_definition(summary):
+            signal = "definition"
+    if signal is None:
         return None
     infobox = infobox or {}
     rec = {
@@ -217,9 +229,10 @@ def food_record(page):
         "title": page["title"],
         "url": "https://en.wikipedia.org/wiki/" + page["title"].replace(" ", "_"),
         "has_infobox": bool(infobox) or RE_INFOBOX_FOOD.search(text) is not None,
+        "food_signal": signal,
         "categories": categories,
         "food_categories": food_categories,
-        "abstract": abstract(text),
+        "abstract": summary if summary is not None else abstract(text),
     }
     for field in INFOBOX_FIELDS + ["main_ingredient_links"]:
         value = infobox.get(field)

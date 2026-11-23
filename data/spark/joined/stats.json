@@ -1,11 +1,11 @@
 {
   "recipes": 10068,
-  "wiki_food_pages": 17144,
-  "wiki_aliases": 57876,
+  "wiki_food_pages": 24509,
+  "wiki_aliases": 87626,
   "dish": {
-    "links": 9125,
-    "recipes_with_link": 9125,
-    "unique_wiki_pages": 1571
+    "links": 8788,
+    "recipes_with_link": 8788,
+    "unique_wiki_pages": 1592
   },
   "cuisine": {
     "links": 5510,
@@ -13,112 +13,122 @@
     "unique_wiki_pages": 22
   },
   "ingredient": {
-    "links": 58293,
-    "recipes_with_link": 9905,
-    "unique_wiki_pages": 522
+    "links": 98262,
+    "recipes_with_link": 10051,
+    "unique_wiki_pages": 730
   },
-  "recipes_with_any_link": 10028,
-  "unique_wiki_pages_total": 1764,
+  "recipes_with_any_link": 10066,
+  "unique_wiki_pages_total": 1957,
+  "full_outer_join": {
+    "rows": 32985,
+    "recipes": 10068,
+    "recipes_with_dish": 8788,
+    "recipes_without_dish": 1280,
+    "wiki_without_recipe": 22917
+  },
   "dish_matched_by_n_tokens": {
-    "1": 5294,
-    "2": 3283,
-    "3": 478,
-    "4": 69,
+    "1": 5191,
+    "2": 3070,
+    "3": 460,
+    "4": 66,
     "5": 1
   },
-  "dish_ends_at_head": 8192,
+  "dish_ends_at_head": 8788,
   "dish_specific": {
-    "links": 3831,
-    "unique_wiki_pages": 1081
+    "links": 3597,
+    "unique_wiki_pages": 1082
   },
   "dish_matched_by_alias_source": {
-    "redirect": 4211,
-    "alternate_name": 335,
-    "title": 4579
+    "redirect": 2431,
+    "title": 6357
   },
   "top_dishes": [
     [
+      "Chicken as food",
+      191
+    ],
+    [
       "Salad",
-      187
+      182
     ],
     [
       "Tart",
       148
     ],
     [
-      "Lamb and mutton",
-      143
-    ],
-    [
-      "Pasta",
-      139
+      "Cake",
+      148
     ],
     [
       "Curry",
-      134
+      142
     ],
     [
-      "Cake",
-      129
+      "Pasta",
+      132
     ],
     [
       "Pie",
-      123
+      124
     ],
     [
       "Cookie",
-      97
+      96
     ],
     [
       "Stew",
-      97
+      96
     ],
     [
       "Soup",
-      91
+      93
     ],
     [
       "Pancake",
-      88
+      86
     ],
     [
       "Cheesecake",
-      84
+      82
+    ],
+    [
+      "Lamb and mutton",
+      81
     ],
     [
       "Risotto",
-      74
-    ],
-    [
-      "Salmon",
-      67
+      73
     ],
     [
       "Gratin",
-      62
-    ],
-    [
-      "Pork",
       61
     ],
     [
       "Stir frying",
-      61
+      56
     ],
     [
       "Hamburger",
-      58
+      56
     ],
     [
       "Taco",
-      57
+      56
+    ],
+    [
+      "Salmon",
+      52
     ],
     [
       "Cupcake",
-      54
+      51
     ]
   ],
   "top_ingredient_pages": [
+    [
+      "Black pepper",
+      4945
+    ],
     [
       "Garlic",
       4311
@@ -144,12 +154,36 @@
       2629
     ],
     [
+      "Lemon",
+      2538
+    ],
+    [
+      "Salt",
+      2495
+    ],
+    [
       "Chili pepper",
       1737
     ],
     [
       "Cream",
-      1522
+      1595
+    ],
+    [
+      "Parsley",
+      1488
+    ],
+    [
+      "Vegetable oil",
+      1468
+    ],
+    [
+      "Milk",
+      1446
+    ],
+    [
+      "Ginger",
+      1304
     ],
     [
       "Coriander",
@@ -164,41 +198,13 @@
       1119
     ],
     [
+      "Cumin",
+      1094
+    ],
+    [
       "Scallion",
       1068
-    ],
-    [
-      "Paprika",
-      852
-    ],
-    [
-      "Soy sauce",
-      845
-    ],
-    [
-      "Potato",
-      807
-    ],
-    [
-      "Chicken as food",
-      730
-    ],
-    [
-      "Parmesan",
-      713
-    ],
-    [
-      "Yogurt",
-      695
-    ],
-    [
-      "Basil",
-      552
-    ],
-    [
-      "Fennel",
-      482
     ]
   ],
-  "seconds": 151.6
+  "seconds": 173.2
 }

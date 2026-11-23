@@ -1,0 +1,239 @@
+{
+  "per_query": {
+    "P@5": {
+      "our index": {
+        "poulet chasseur": 0.8,
+        "French chicken dishes with mushrooms and wine": 0.6,
+        "Spanish cold soup": 1.0,
+        "Scottish soup": 1.0,
+        "Italian dessert": 1.0,
+        "Greek dessert": 0.8,
+        "makhani chicken": 0.8,
+        "melanzane alla parmigiana": 1.0,
+        "Japanese noodle dishes": 0.9,
+        "Indian vegetarian curry": 0.9,
+        "chicken curry": 1.0,
+        "garlic butter prawns": 1.0,
+        "chocolate cake without eggs": 1.0,
+        "pulled pork": 1.0
+      },
+      "our index, BBC fields only": {
+        "poulet chasseur": 0.6,
+        "French chicken dishes with mushrooms and wine": 0.6,
+        "Spanish cold soup": 0.0,
+        "Scottish soup": 0.4,
+        "Italian dessert": 0.8,
+        "Greek dessert": 0.2,
+        "makhani chicken": 0.0,
+        "melanzane alla parmigiana": 0.3,
+        "Japanese noodle dishes": 1.0,
+        "Indian vegetarian curry": 0.7,
+        "chicken curry": 1.0,
+        "garlic butter prawns": 1.0,
+        "chocolate cake without eggs": 1.0,
+        "pulled pork": 1.0
+      },
+      "BBC Food search": {
+        "poulet chasseur": 0.0,
+        "French chicken dishes with mushrooms and wine": 0.0,
+        "Spanish cold soup": 0.2,
+        "Scottish soup": 0.8,
+        "Italian dessert": 0.6,
+        "Greek dessert": 0.2,
+        "makhani chicken": 0.2,
+        "melanzane alla parmigiana": 0.0,
+        "Japanese noodle dishes": 0.0,
+        "Indian vegetarian curry": 0.5,
+        "chicken curry": 1.0,
+        "garlic butter prawns": 0.6,
+        "chocolate cake without eggs": 0.1,
+        "pulled pork": 1.0
+      },
+      "Google (site:bbc.co.uk/food/recipes)": {
+        "poulet chasseur": 0.2,
+        "French chicken dishes with mushrooms and wine": 1.0,
+        "Spanish cold soup": 1.0,
+        "Scottish soup": 1.0,
+        "Italian dessert": 1.0,
+        "Greek dessert": 0.8,
+        "makhani chicken": 1.0,
+        "melanzane alla parmigiana": 1.0,
+        "Japanese noodle dishes": 0.9,
+        "Indian vegetarian curry": 0.9,
+        "chicken curry": 1.0,
+        "garlic butter prawns": 1.0,
+        "chocolate cake without eggs": 0.8,
+        "pulled pork": 1.0
+      },
+      "Google (whole web)": {
+        "poulet chasseur": 0.8,
+        "French chicken dishes with mushrooms and wine": 1.0,
+        "Spanish cold soup": 0.8,
+        "Scottish soup": 0.6,
+        "Italian dessert": 0.4,
+        "Greek dessert": 0.4,
+        "makhani chicken": 0.8,
+        "melanzane alla parmigiana": 1.0,
+        "Japanese noodle dishes": 0.5,
+        "Indian vegetarian curry": 0.5,
+        "chicken curry": 0.9,
+        "garlic butter prawns": 1.0,
+        "chocolate cake without eggs": 1.0,
+        "pulled pork": 0.8
+      }
+    },
+    "P@10": {
+      "our index": {
+        "poulet chasseur": 0.4,
+        "French chicken dishes with mushrooms and wine": 0.75,
+        "Spanish cold soup": 0.7,
+        "Scottish soup": 0.7,
+        "Italian dessert": 1.0,
+        "Greek dessert": 0.6,
+        "makhani chicken": 0.8,
+        "melanzane alla parmigiana": 0.7,
+        "Japanese noodle dishes": 0.95,
+        "Indian vegetarian curry": 0.75,
+        "chicken curry": 1.0,
+        "garlic butter prawns": 0.8,
+        "chocolate cake without eggs": 1.0,
+        "pulled pork": 0.9
+      },
+      "our index, BBC fields only": {
+        "poulet chasseur": 0.3,
+        "French chicken dishes with mushrooms and wine": 0.5,
+        "Spanish cold soup": 0.0,
+        "Scottish soup": 0.5,
+        "Italian dessert": 0.8,
+        "Greek dessert": 0.1,
+        "makhani chicken": 0.0,
+        "melanzane alla parmigiana": 0.65,
+        "Japanese noodle dishes": 0.7,
+        "Indian vegetarian curry": 0.75,
+        "chicken curry": 1.0,
+        "garlic butter prawns": 0.9,
+        "chocolate cake without eggs": 1.0,
+        "pulled pork": 1.0
+      },
+      "BBC Food search": {
+        "poulet chasseur": 0.0,
+        "French chicken dishes with mushrooms and wine": 0.0,
+        "Spanish cold soup": 0.1,
+        "Scottish soup": 0.4,
+        "Italian dessert": 0.7,
+        "Greek dessert": 0.1,
+        "makhani chicken": 0.1,
+        "melanzane alla parmigiana": 0.0,
+        "Japanese noodle dishes": 0.0,
+        "Indian vegetarian curry": 0.5,
+        "chicken curry": 0.9,
+        "garlic butter prawns": 0.6,
+        "chocolate cake without eggs": 0.05,
+        "pulled pork": 0.95
+      },
+      "Google (site:bbc.co.uk/food/recipes)": {
+        "poulet chasseur": 0.1,
+        "French chicken dishes with mushrooms and wine": 1.0,
+        "Spanish cold soup": 0.5,
+        "Scottish soup": 0.6,
+        "Italian dessert": 0.9,
+        "Greek dessert": 0.5,
+        "makhani chicken": 0.7,
+        "melanzane alla parmigiana": 0.7,
+        "Japanese noodle dishes": 0.9,
+        "Indian vegetarian curry": 0.85,
+        "chicken curry": 0.9,
+        "garlic butter prawns": 0.8,
+        "chocolate cake without eggs": 0.5,
+        "pulled pork": 0.9
+      },
+      "Google (whole web)": {
+        "poulet chasseur": 0.7,
+        "French chicken dishes with mushrooms and wine": 0.8,
+        "Spanish cold soup": 0.6,
+        "Scottish soup": 0.45,
+        "Italian dessert": 0.3,
+        "Greek dessert": 0.3,
+        "makhani chicken": 0.8,
+        "melanzane alla parmigiana": 0.8,
+        "Japanese noodle dishes": 0.25,
+        "Indian vegetarian curry": 0.45,
+        "chicken curry": 0.8,
+        "garlic butter prawns": 0.7,
+        "chocolate cake without eggs": 0.9,
+        "pulled pork": 0.8
+      }
+    }
+  },
+  "summary": {
+    "P@5": {
+      "wiki queries": {
+        "our index": 0.88,
+        "our index, BBC fields only": 0.46,
+        "BBC Food search": 0.25,
+        "Google (site:bbc.co.uk/food/recipes)": 0.88,
+        "Google (whole web)": 0.68
+      },
+      "control queries": {
+        "our index": 1.0,
+        "our index, BBC fields only": 1.0,
+        "BBC Food search": 0.68,
+        "Google (site:bbc.co.uk/food/recipes)": 0.95,
+        "Google (whole web)": 0.93
+      },
+      "all": {
+        "our index": 0.91,
+        "our index, BBC fields only": 0.61,
+        "BBC Food search": 0.37,
+        "Google (site:bbc.co.uk/food/recipes)": 0.9,
+        "Google (whole web)": 0.75
+      }
+    },
+    "P@10": {
+      "wiki queries": {
+        "our index": 0.73,
+        "our index, BBC fields only": 0.43,
+        "BBC Food search": 0.19,
+        "Google (site:bbc.co.uk/food/recipes)": 0.68,
+        "Google (whole web)": 0.55
+      },
+      "control queries": {
+        "our index": 0.93,
+        "our index, BBC fields only": 0.97,
+        "BBC Food search": 0.62,
+        "Google (site:bbc.co.uk/food/recipes)": 0.78,
+        "Google (whole web)": 0.8
+      },
+      "all": {
+        "our index": 0.79,
+        "our index, BBC fields only": 0.59,
+        "BBC Food search": 0.31,
+        "Google (site:bbc.co.uk/food/recipes)": 0.7,
+        "Google (whole web)": 0.62
+      }
+    }
+  },
+  "bbc_total": {
+    "poulet chasseur": 0,
+    "French chicken dishes with mushrooms and wine": 0,
+    "Spanish cold soup": 1,
+    "Scottish soup": 4,
+    "Italian dessert": 28,
+    "Greek dessert": 20,
+    "makhani chicken": 1,
+    "melanzane alla parmigiana": 0,
+    "Japanese noodle dishes": 0,
+    "Indian vegetarian curry": 9,
+    "chicken curry": 246,
+    "garlic butter prawns": 58,
+    "chocolate cake without eggs": 16,
+    "pulled pork": 28
+  },
+  "returned": {
+    "our index": 136,
+    "our index, BBC fields only": 135,
+    "BBC Food search": 75,
+    "Google (site:bbc.co.uk/food/recipes)": 125,
+    "Google (whole web)": 114
+  }
+}

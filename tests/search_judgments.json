@@ -1,0 +1,166 @@
+{
+  "_info": "Manual relevance judgments for eval_search.py and eval_external.py (1 = relevant, 0.5 = partially, missing = 0). Criterion in _criteria. Pooled: top 10 of our index (with and without Wikipedia fields), BBC Food search and Google are judged with the same criteria.",
+  "_criteria": {
+    "poulet chasseur": "a chicken chasseur (hunter's chicken) recipe",
+    "French chicken dishes with mushrooms and wine": "French chicken dish with mushrooms and/or wine (0.5 = not French or only one of them)",
+    "Spanish cold soup": "gazpacho, salmorejo, ajo blanco",
+    "Scottish soup": "Scottish soup (cullen skink, cock-a-leekie, Scotch broth)",
+    "Italian dessert": "Italian dessert (a dessert or sweet bake labelled Italian on BBC counts)",
+    "Greek dessert": "Greek dessert or sweet (0.5 = shared with another cuisine or not clearly a dessert)",
+    "makhani chicken": "butter chicken (murgh makhani)",
+    "melanzane alla parmigiana": "aubergine parmigiana (0.5 = another aubergine bake)",
+    "Japanese noodle dishes": "Japanese dish with noodles (0.5 = noodles of unclear origin)",
+    "Indian vegetarian curry": "vegetarian Indian curry (0.5 = only a curry sauce, a dal/dry sabzi, or a curry of unclear origin)",
+    "chicken curry": "chicken curry",
+    "garlic butter prawns": "prawns with garlic and/or butter (0.5 = prawn dish where garlic/butter is not the point; 0 = prawns are not the main part)",
+    "chocolate cake without eggs": "chocolate cake without eggs, checked in the ingredient list (0.5 = only partly chocolate)",
+    "pulled pork": "pulled pork"
+  },
+  "poulet chasseur": {
+    "Chicken chasseur": 1, "Chicken chasseur for a crowd": 1, "Slow cooker chicken chasseur": 1,
+    "Hunter's chicken": 1, "Poulet sauté au vinaigre": 0, "Pot-roast chicken with potato ragù": 0,
+    "Coq au Pouilly-Fumé": 0, "Easy pot au feu": 0,
+    "Cheat's chicken bourguignon": 0, "Chicken piperade with pilau rice": 0, "Roast chicken with waffles": 0,
+    "Chicken schnitzel with fried eggs and parsley salad": 0, "Chicken schnitzel": 0, "Chicken kyiv": 0,
+    "Homemade chicken kiev": 0
+  },
+  "French chicken dishes with mushrooms and wine": {
+    "Sautéed chicken with wine and morel mushrooms": 1, "Poached chicken in white wine": 1,
+    "Creamy white wine chicken": 0.5, "Chicken and red wine casserole": 0.5,
+    "Chicken chasseur for a crowd": 1, "Slow cooker chicken chasseur": 1,
+    "Stuffed chicken legs with mushrooms and cheese": 0.5, "Coq au vin blanc": 1,
+    "Creamy mushroom sauce": 0, "Roast pear and poached pear in white wine": 0, "Coq au vin": 1,
+    "Chicken chasseur": 1, "Chicken supreme au vin bourguignon": 1, "Mary Berry's coq au vin": 1,
+    "Coq au Pouilly-Fumé": 1, "French dressing": 0, "Coq au vin with crème fraîche mash": 1,
+    "Cheat’s chicken bourguignon": 1, "Cheat's chicken bourguignon": 1,
+    "Slow-braised ox cheek with confit garlic, mushrooms and French beans": 0, "Poulet sauté au vinaigre": 0.5,
+    "French dip sandwich": 0, "Chicken with creamy mushroom sauce": 0.5, "James Martin's coq au vin": 1,
+    "Love in a transit (coq au vin)": 1, "Coq au vin pie": 1
+  },
+  "Spanish cold soup": {
+    "Cucumber gazpacho": 1, "Nigel Slater's gazpacho": 1, "Gazpacho shots with pimenton and caraway seed twists": 1,
+    "Fresh tomato and strawberry gazpacho": 1, "Gazpacho Hispaniola": 1, "Ajo blanco": 1,
+    "Cold kimchi noodles": 0, "Spanish omelette": 0, "Spanish-style fish stew": 0, "Spanish tortilla": 0,
+    "Easy Spanish chicken": 0, "Marmitako (Basque fish stew)": 0,
+    "Fideos con caballa with beetroot, orange and goats' cheese salad": 0,
+    "Charred tomato gazpacho, heritage tomatoes and garden flowers": 1, "Spanish-style tortilla": 0,
+    "Spanish seafood stew": 0, "Spanish tomato bread": 0, "Spanish garlic prawns": 0, "Green garden soup": 0,
+    "Pollack, chorizo and chickpea stew": 0, "Pardina lentils with white wine, Serrano ham and pimentón": 0,
+    "Chickpea and chorizo stew": 0, "Spicy Mexican bean soup": 0
+  },
+  "Scottish soup": {
+    "Easy cock-a-leekie soup": 1, "Cullen skink with wholemeal soda bread": 1, "Cullen skink": 1, "Lentil and bacon soup": 0,
+    "Traditional cullen skink": 1, "Cullen skink with quails’ eggs and scallops": 1,
+    "Cullen skink with quails' eggs and scallops": 1, "Mary Berry's cock-a-leekie soup": 1, "Scotch broth": 1,
+    "Perfect Scottish tablet": 0, "Full Scottish skillet breakfast": 0, "Scottish cranachan with a wee twist": 0,
+    "How to make Scotch broth": 1, "Glazed phirni with Scottish strawberries compôte": 0, "Cauliflower soup": 0,
+    "Slow cooker pea and ham soup": 0, "Leek and potato soup": 0, "Rumbledethumps": 0
+  },
+  "Italian dessert": {
+    "Italian Christmas pudding cake": 1, "Italian strawberry and chocolate chunk cake": 1,
+    "Italian meringue with fruit compôte": 1, "Affogato": 1, "Tiramisu affogato": 1,
+    "Baked peaches with crushed amaretti": 1, "Espresso martini tiramisu": 1,
+    "Italian-style stuffed marrow": 0, "Aubergine involtini": 0, "Cannoli": 1,
+    "Torta nera (chocolate walnut tart)": 1, "Tiramisu": 1, "Victoria(ish) sponge dessert": 0,
+    "Poached peaches with zabaglione": 1, "Vegan tiramisu": 1, "Gluten-free cheesecake": 1, "Tiramisù piccoli": 1,
+    "Iced berries with limoncello white chocolate sauce": 1, "Lemon and ricotta tart": 1, "Italian chicken casserole": 0,
+    "Easy tiramisu": 1, "Sicilian brioche with almond granita": 1, "Tuscan rice pudding tartlets": 1,
+    "Salt cod fritters with roasted peppers": 0, "Cassata semifreddo with autumn fruits": 1,
+    "Semifreddo al torroncino (homemade nougat ice cream)": 1, "Tiramisu with hazelnuts biscuits": 1,
+    "Torta menjar blanc": 1
+  },
+  "Greek dessert": {
+    "Greek apricots": 1, "Rhubarb and custard ekmek trifle": 1, "Galaktoboureko with orange syrup": 1,
+    "Baklava cheesecake": 1, "Greek-style chicken traybake": 0,
+    "Vanilla and yoghurt panna cotta with pomegranate jelly": 0, "Baked rhubarb compôte": 0,
+    "Chia, yoghurt and granola trifle": 0, "Chocolate tahini pudding with tahini cream and date molasses": 0,
+    "Baklava": 0.5, "Old rag pie": 0.5, "Victoria(ish) sponge dessert": 0, "Greek salad": 0, "Easy Greek salad": 0,
+    "Greek salad dressing": 0, "Mediterranean-style lamb chop traybake": 0, "Kourabiedes": 1,
+    "Loukoumathes (tiny syrup doughnuts)": 1, "Courgette, strawberry and basil cake": 0, "Greek-style beans": 0,
+    "Greek-style moussaka": 0, "Greek-style potatoes": 0, "Greek yoghurt dip": 0, "Greek lamb with potatoes": 0,
+    "Gooseberry fool": 0, "Lemon and blueberry yoghurt pots": 0, "Mango passion with honey and yoghurt": 0,
+    "Meringue tranche with berries and cream": 0, "Peach and almond breakfast crumble": 0, "Flaounes": 0,
+    "Totally tropical Eton mess": 0
+  },
+  "makhani chicken": {
+    "Butter chicken": 1, "Easy butter chicken": 1, "Seema's butter chicken": 1,
+    "Peanut butter chicken": 0, "James Martin's butter chicken": 1, "Butter chicken spheres": 1,
+    "Butter chicken 1950s": 1, "Old Dehli-style butter chicken with naan": 1, "Dal makhani": 0,
+    "Rigatoni makhani with fried aubergine": 0, "Chicken paprikash": 0, "Engagement chicken": 0, "Chicken fricassée": 0,
+    "Slow cooker butter chicken": 1, "Butter chicken with onion, broccoli and spinach bhajis": 1,
+    "Bengali butter chicken": 1, "Chicken pie": 0, "Hunter's chicken": 0, "Chicken Marsala": 0, "Tuscan chicken": 0,
+    "Jerk chicken": 0, "Creamy chicken pasta": 0, "Creamy chicken and bacon pasta": 0
+  },
+  "melanzane alla parmigiana": {
+    "Aubergine parmigiana": 1, "Aubergine parmigiana with halloumi croutons": 1,
+    "Aubergine parmigiana with chicken": 1, "Air fryer aubergine parmigiana": 1,
+    "Parmigiana melanzana": 1, "Classic aubergine parmigiana": 1, "Lasagne aubergine melanzane": 0.5,
+    "Spaghetti alla melanzane": 0, "Risotto alla Parmigiana": 0, "Chicken parmigiana": 0,
+    "Smoky aubergine parmigiana": 1, "Pasta alla Norma": 0, "Aubergine parmigiana orzo": 0.5,
+    "Aubergine and mozzarella bake": 0.5
+  },
+  "Japanese noodle dishes": {
+    "Sweet miso-marinated salmon with soba noodles": 1, "Easy ramen noodles": 1, "Udon noodle soup": 1,
+    "Instant noodles": 0.5, "Yaki udon noodles": 1, "Teriyaki chicken noodles": 1,
+    "Cabbage and noodle pancakes (Hiroshima okonomiyaki)": 1, "Chilled udon noodles with sesame vinaigrette": 1,
+    "Grilled cheese and kimchi udon noodles": 0.5, "Curry udon": 1, "Chashu pork ramen": 1,
+    "Veggie stir-fried noodles (Yasai yaki soba)": 1, "Miso aubergine with noodles": 1, "Chilli beef udon noodles": 1,
+    "Miso vegetable noodle bowl": 1, "Chilli steak noodle broth": 1, "Gyoza (Japanese dumplings)": 0,
+    "Nutty Japanese pancakes": 0, "Japanese soufflé cheesecake": 0, "Miso, prawn and mushroom noodle bowl": 1,
+    "Miso butter udon noodles with tuna and leek": 1, "Speedy curry udon": 1, "Spicy gochujang udon noodles": 0.5
+  },
+  "Indian vegetarian curry": {
+    "Southern Indian mixed vegetable curry (Avial)": 1, "Okra curry": 1, "Potato and pea curry": 1,
+    "Coconut curry sauce": 0.5, "Microwave vegetable curry": 1, "Easy vegetable curry": 1,
+    "Paneer and roasted vegetable curry": 1, "Vegetable curry with quick naan breads": 1,
+    "Indian potato raised pie": 0, "Easy veggie massaman curry": 0.5, "Saag aloo with roasted gobi curry": 1,
+    "Paneer and vegetable skewers": 0, "Matar paneer": 1, "Aloo gobi curry": 1, "Veggie slow cooker curry": 1,
+    "Cabbage curry": 0.5, "Indian salad": 0, "Bhindi bhaji": 0.5, "Paneer curry and roti": 1,
+    "Butter bean and vegetable curry with lime pickle": 1, "Curry sauce": 0.5, "How to make curry paste": 0,
+    "Potato and edamame curry": 1, "Indian-spiced potato wraps": 0, "Anardana chana (pomegranate and chickpea curry)": 1,
+    "Slow cooker split pea and spinach dal": 0.5, "French bean and potato sabzi": 0.5, "Crunchy palak paneer": 1,
+    "Holi thali with puris": 0.5, "Paneer jalfrezi": 1, "Vegetable dhansak": 1
+  },
+  "chicken curry": {
+    "Chicken curry": 1, "Baked chicken curry": 1, "Chicken katsu curry": 1, "Maylasian chicken curry": 1, "Chicken and coconut curry": 1,
+    "Easy chicken curry": 1, "1970s-style chicken curry": 1, "Jamaican chicken curry": 1, "Mild chicken curry": 1,
+    "Thai chicken curry": 1, "Black chicken curry, fried leeks and yellow rice": 1, "Red chicken curry with roti": 1,
+    "Mangalorean chicken sukka and curry leaf flatbreads": 1, "Easy Thai green curry": 1, "Simple chicken curry": 1,
+    "Coconut chicken curry": 1, "Punjabi chicken curry": 1, "Jungle chicken curry with rice": 1,
+    "Leftover chicken curry": 1, "Authentic chicken curry": 1, "Caribbean chicken curry": 1,
+    "Microwave sweet potato, chickpea and spinach curry": 0, "Chicken curry with spiced shredded cabbage": 1,
+    "Chicken curry for one": 1, "Mary Berry's chicken korma-style curry": 1, "Keralan chicken curry": 1
+  },
+  "garlic butter prawns": {
+    "Prawns with garlic butter": 1, "Spanish garlic prawns": 1, "Garlic and chilli prawns": 1,
+    "Singapore butter prawns": 1, "Garlic and paprika prawns": 1,
+    "Whole brill, jamón butter and crispy quisquilla prawns": 0, "Tandoori king prawns with butter sauce": 1,
+    "Jamaican curried prawns": 0.5, "Dublin Bay prawns, lovage purée and boxty": 0.5, "Garlic prawns": 1,
+    "Shrimp de Jonghe": 1, "Pil pil prawns": 1, "Jumbo prawns with tomatoes and garlic": 1,
+    "Rosemary and garlic bread": 0, "Prawn toast with quick sweet chilli sauce": 0.5,
+    "Prawn toast with sweet and sour chilli sauce": 0.5, "Halibut with prawn butter sauce": 0,
+    "Prawn, garlic and parsley pasta": 1, "Roasted garlic and gochujang prawn pasta with cream cheese garlic bread": 1,
+    "Balsamic prawns with cherry tomatoes and creamy polenta": 0.5,
+    "Sugar-cured prawns with fried sweet potatoes and hot and sour pineapple": 0.5,
+    "Angela's tapas – prawns, cod fritters, clams, padron peppers and chorizo": 0.5, "Lorighittas e gamberons": 0.5
+  },
+  "chocolate cake without eggs": {
+    "Chocolate crispy cakes": 1, "Vegan chocolate cake": 1, "Eggless chocolate cake": 1, "Chocolate biscuit cake": 1,
+    "Chocolate fridge cake": 1, "Dark and sumptuous chocolate cake": 1, "Sticky chocolate cake": 1,
+    "Chocolate mousse cake": 0, "Vegan Halloween marble cake": 0.5, "Chocolate hazelnut cake": 0,
+    "Hairy Bikers' Black Forest cake": 0, "Chocolate salame": 0, "Vegan chocolate cupcakes": 1,
+    "Chocolate cornflake cakes": 1, "Chocolate bar fridge cake": 1, "Vegan chocolate and beetroot cake": 1,
+    "Chocolate and chestnut Christmas log": 0, "Simple chocolate fudge cake": 0, "Mary Berry's yule log": 0,
+    "Perfect chocolate brownies": 0, "Easiest ever banana cake": 0, "Flourless chocolate cake": 0,
+    "5 ingredient chocolate cake": 0, "Dairy-free chocolate cake": 0, "Chocolate olive oil cake": 0
+  },
+  "pulled pork": {
+    "Pulled pork": 1, "Goan pulled pork": 1, "Pulled pork tacos": 1, "Pulled pork with spicy coleslaw": 1,
+    "Pressure cooker pulled pork": 1, "Lemon and tarragon pulled pork with walnut mayonnaise": 1,
+    "Spiced pulled pork with sage and onion stuffing": 1, "Easy slow cooker pulled pork": 1,
+    "Hairy Bikers' carnitas": 1, "Slow cooker chipotle pulled pork": 1, "Five-spice pulled pork with spicy slaw": 1,
+    "Barbecue pulled chicken with sweet potato wedges": 0,
+    "Coriander chicken and fennel seeds and rosemary pulled pork vol-au-vents": 0.5,
+    "Barbecue pork belly with asparagus slaw": 0
+  }
+}

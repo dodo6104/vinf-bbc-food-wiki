@@ -13,6 +13,9 @@ odovzdanie1_zaloha/
 # only small statistics / reports are kept
 data/*
 !data/compare_indexes.json
+!data/eval_wiki.json
+!data/eval_search_results.json
+!data/eval_external.json
 !data/lucene_index_stats.json
 !data/spark/
 data/spark/*

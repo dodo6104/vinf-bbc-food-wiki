@@ -1,18 +1,9 @@
-"""Spark job: Wikipedia XML dump (.bz2) -> food articles + their alternative names.
-
-    spark/run.sh wiki_extract.py <dump.xml.bz2> <output_dir> [split_mb]
-
-Output (Parquet):
-  food_pages/    dishes: infobox (country, region, main_ingredient, ...), categories, abstract
-  food_aliases/  alias -> page_id  (article title, alternate_name from the infobox, redirects)
-  stats.json     counts
-"""
 import sys
 import json
 import time
 
 from pyspark import StorageLevel
-from pyspark.sql import SparkSession, Row
+from pyspark.sql import SparkSession, Row, Window
 from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
@@ -24,6 +15,7 @@ FOOD_SCHEMA = T.StructType(
         T.StructField("title", T.StringType()),
         T.StructField("url", T.StringType()),
         T.StructField("has_infobox", T.BooleanType()),
+        T.StructField("food_signal", T.StringType()),
         T.StructField("categories", T.ArrayType(T.StringType())),
         T.StructField("food_categories", T.ArrayType(T.StringType())),
         T.StructField("abstract", T.StringType()),
@@ -37,7 +29,6 @@ FOOD_SCHEMA = T.StructType(
 
 
 def parse_partition(records):
-    """Each record = text up to '</page>'. Yields ('article'|'redirect'|'food', pair, food_record)."""
     for raw in records:
         page = parse_page(raw)
         if page is None:
@@ -51,13 +42,11 @@ def parse_partition(records):
             yield ("food", None, rec)
 
 
-def main(dump_path, out_dir, split_mb=64):
+def main(dump_path, out_dir, split_mb=32):
     t0 = time.time()
     spark = SparkSession.builder.appName("wiki_extract").getOrCreate()
     sc = spark.sparkContext
 
-    # Hadoop TextInputFormat with the '</page>' delimiter -> 1 record = 1 page.
-    # bz2 is splittable, so the dump is read in parallel in parts (splits).
     raw = sc.newAPIHadoopFile(
         dump_path,
         "org.apache.hadoop.mapreduce.lib.input.TextInputFormat",
@@ -69,7 +58,6 @@ def main(dump_path, out_dir, split_mb=64):
         },
     ).map(lambda kv: kv[1])
 
-    # the dump is decompressed and parsed only once; what does not fit in RAM goes to disk
     parsed = raw.mapPartitions(parse_partition).persist(StorageLevel.MEMORY_AND_DISK)
 
     counts = dict(parsed.map(lambda x: (x[0], 1)).reduceByKey(lambda a, b: a + b).collect())
@@ -81,17 +69,21 @@ def main(dump_path, out_dir, split_mb=64):
         parsed.filter(lambda x: x[0] == "redirect").map(lambda x: x[1]), ["alias", "target"]
     )
 
-    # --- aliases: title, alternate_name and redirects pointing to a dish (JOIN) ---
     titles = foods.select("page_id", F.col("title").alias("alias"), F.lit("title").alias("source"))
     alt = foods.select("page_id", F.explode("alternate_name").alias("alias"), F.lit("alternate_name").alias("source"))
     redir = (
         redirects.join(foods.select("page_id", F.col("title").alias("target")), "target")
         .select("page_id", "alias", F.lit("redirect").alias("source"))
     )
+    source_rank = F.when(F.col("source") == "title", 0).when(F.col("source") == "redirect", 1).otherwise(2)
     aliases = (
         titles.unionByName(alt).unionByName(redir)
         .withColumn("alias_norm", F.lower(F.trim(F.regexp_replace("alias", r"\s*\([^)]*\)", ""))))
-        .dropDuplicates(["page_id", "alias_norm"])
+        .withColumn("rank", F.row_number().over(
+            Window.partitionBy("page_id", "alias_norm").orderBy(source_rank, "alias")))
+        .filter("rank = 1")
+        .drop("rank")
+        .cache()
     )
 
     foods.write.mode("overwrite").parquet(f"{out_dir}/food_pages")
@@ -104,6 +96,7 @@ def main(dump_path, out_dir, split_mb=64):
         "redirects": counts.get("redirect", 0),
         "food_pages": foods.count(),
         "food_pages_with_infobox": foods.filter("has_infobox").count(),
+        "food_pages_by_signal": {r["food_signal"]: r["count"] for r in foods.groupBy("food_signal").count().collect()},
         "aliases": aliases.count(),
         "aliases_by_source": {r["source"]: r["count"] for r in aliases.groupBy("source").count().collect()},
         "seconds": round(time.time() - t0, 1),
