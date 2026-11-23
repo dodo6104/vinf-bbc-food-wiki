@@ -1,0 +1,100 @@
+====== Konzultácia 4 – Lucene index ======
+
+**Termín:** 25.11.2026
+
+**GitHub:** [[https://github.com/dodo6104/vinf-bbc-food-wiki|github.com/dodo6104/vinf-bbc-food-wiki]] (prvý commit = stav 1. odovzdania, tag ''odovzdanie-1'')
+
+===== 1. Hotový Spark kód =====
+
+Popísaný v [[user:dominik.mojto:3_konzultacia|Konzultácii 3]]: ''spark/recipes_extract.py'' (recepty), ''spark/wiki_extract.py'' + ''wiki_regex.py'' (Wikipédia, 27 GB), ''spark/join_wiki.py'' (join). Výstup ''recipes_enriched'' (10 068 receptov + atribúty z Wikipédie) je vstupom pre Lucene index.
+
+===== 2. Návrh indexu (PyLucene) =====
+
+PyLucene 10 (Lucene 10.0.0) v Dockeri (image ''coady/pylucene:10'', ''Dockerfile'', služba ''app''). Index sa vytvára **raz** z Parquetu (''python main.py lindex''): **10 068 dokumentov, 13,2 MB, 13 s**. Jeden dokument = jeden recept.
+
+[[https://github.com/dodo6104/vinf-bbc-food-wiki/blob/main/lucene_index.py|lucene_index.py]]
+
+^ pole ^ typ ^ zdroj ^ prečo ^
+| ''id'' | StringField, uložené | BBC | jednoznačný kľúč receptu |
+| ''name'' | TextField, uložené | BBC | najdôležitejší text, váha 3 |
+| ''description'', ''keywords'', ''category'', ''cuisine'', ''author'' | TextField | BBC | popis, „slow cooker“, „Main course“, „French“, „Mary Berry“ |
+| ''ingredients'' | TextField | BBC | celé riadky ingrediencií („2 chicken breasts“) |
+| ''instructions'' | TextField | BBC | postup, nízka váha (0,3) – veľa textu, málo podstatného |
+| ''ingredient'' | KeywordField (viac hodnôt) | BBC | presný filter podľa ID ingrediencie (''ingredient:chicken'') |
+| ''diet'' | KeywordField (viac hodnôt) | BBC | presný filter: ''vegan'', ''gluten_free''… – nemá sa analyzovať |
+| ''rating'' | DoubleField, uložené | BBC | Range dopyt (hodnotenie > 4) + triedenie |
+| ''rating_count'', ''servings'' | IntField, uložené | BBC | Range dopyty, popularita |
+| ''prep_minutes'', ''total_minutes'' | IntField, uložené | BBC | Range dopyt na čas (z ''PT30M'') |
+| ''dish'' | TextField, uložené | Wikipédia | pripojené jedlo („Chicken chasseur“) |
+| ''dish_alias'' | TextField (viac hodnôt) | Wikipédia | iné názvy + redirecty: „poulet chasseur“, „hunter's chicken“ |
+| ''origin'' | TextField (viac hodnôt), uložené | Wikipédia | krajina a región pôvodu („France“) |
+| ''dish_ingredients'' | TextField (viac hodnôt), uložené | Wikipédia | typické hlavné ingrediencie jedla |
+| ''wiki_cuisine'', ''wiki_category'', ''course'' | TextField (viac hodnôt) | Wikipédia | „French cuisine“, „Chicken dishes“, „Dessert“ |
+| ''wiki_ingredients'' | TextField (viac hodnôt) | Wikipédia | pripojené články ingrediencií („Cream“, „Garlic“) |
+| ''wiki_abstract'' | TextField, uložené | Wikipédia | prvý odstavec článku o jedle |
+| ''url'', ''wiki_url'' | StoredField | oba | odkazy vo výsledkoch, nevyhľadáva sa v nich |
+
+**Analyzéry** (''PerFieldAnalyzerWrapper''): textové polia – ''StandardTokenizer'' → ''EnglishPossessiveFilter'' → ''LowerCaseFilter'' → ''ASCIIFoldingFilter'' („Niçoise“ = „nicoise“) → anglické stopwords → ''PorterStemFilter'' („chickens“ = „chicken“). Polia ''id'', ''diet'', ''ingredient'' – ''KeywordAnalyzer''. Medzi hodnotami viachodnotového poľa je medzera 100 pozícií, aby fráza nespojila dva rôzne aliasy. Skórovanie: **BM25**.
+
+===== 3. Typy dopytov =====
+
+[[https://github.com/dodo6104/vinf-bbc-food-wiki/blob/main/lucene_search.py|lucene_search.py]]
+
+^ typ ^ Lucene trieda ^ príklad ^
+| Boolean | ''BooleanQuery'' – MUST (text), FILTER (filtre), MUST_NOT | ''author:"mary berry" AND scone*'', „chocolate cake **without eggs**“ |
+| Term | ''TermQuery'' na KeywordField | „**vegan** pasta“ → ''diet:vegan'' |
+| Phrase | ''PhraseQuery'' | ''"chicken chasseur"'' |
+| Fuzzy | ''FuzzyQuery'' (Levenshtein ≤ 2) | ''chiken~ currry~'' → chicken curry |
+| Range | ''DoubleField/IntField.newRangeQuery'' | „rated above 4“ → ''rating > 4'', ''servings:[2 TO 4]'' |
+| Prefix | ''PrefixQuery'' | ''choco*'' |
+| DisjunctionMax | ''DisjunctionMaxQuery'' | každé slovo sa hľadá vo všetkých poliach, počíta sa najlepšie pole (+0,1 × ostatné) |
+
+**DisjunctionMax:** ''MultiFieldQueryParser'' skóre zo všetkých polí sčítava – slovo, ktoré je v názve, ingredienciách aj vo wiki poliach („garlic“), prebilo zvyšok dopytu a „garlic butter prawns“ vrátilo cesnakový chlieb. Preto sa dopyt rozparsuje a každé slovo/fráza/fuzzy prepíše na ''DisjunctionMaxQuery'' cez všetky polia s ich váhami.
+
+**Prirodzený jazyk:** časti otázky sa rozpoznajú regexmi a prevedú na štruktúrované dopyty, zvyšok ide do parsera:
+
+^ v otázke ^ dopyt ^
+| „rated above 4“ | Range ''rating > 4'' (FILTER) |
+| „prep time under 20 minutes“, „ready in under 30 minutes“ | Range ''prep_minutes ≤ 20'', ''total_minutes ≤ 30'' |
+| „vegan“, „gluten-free“ | Term ''diet:vegan'' (FILTER) |
+| „without eggs“ | MUST_NOT ''ingredients/name:egg'' |
+| „French“ | FILTER ''cuisine:french OR wiki_cuisine:french OR origin:France'' (''resources/demonyms.json'') |
+
+**Dopyt cez Wikipédiu** (''--like-dish''): nájde jedlo podľa ľubovoľného názvu, zoberie jeho hlavné ingrediencie z Wikipédie a hľadá recepty, ktoré obsahujú čo najviac z nich (''ConstantScoreQuery'' za každú ingredienciu, ''minimumShouldMatch'' = polovica, triedenie podľa počtu zhôd a hodnotenia).
+
+===== 4. Implementácia do aplikácie =====
+
+Nové príkazy v ''main.py'' (pôvodné ''search'', ''compare'' zostali):
+
+<code>
+docker compose run --rm app python main.py lindex
+docker compose run --rm app python main.py lsearch "French chicken dishes with mushrooms and wine"
+docker compose run --rm app python main.py lsearch --like-dish "chicken chasseur"
+docker compose run --rm app python main.py compare-indexes
+</code>
+
+===== 5. Porovnanie: starý index vs. nový index =====
+
+Starý = vlastný TF index z 1. časti (klasické idf), nový = PyLucene (BM25 + polia z Wikipédie). Top 3 (''python main.py compare-indexes'', celé v ''data/compare_indexes.json''):
+
+^ dopyt ^ starý index ^ Lucene ^ lepší ^
+| Slow cooker chicken dishes rated above 4 | Slow cooker butter chicken, **Slow cooker macaroni cheese**, Slow cooker roast chicken | Slow cooker chicken curry, Slow cooker butter chicken, Slow cooker paprika chicken (všetky > 4) | Lucene – filter hodnotenia, len kuracie |
+| … with prep time under 20 minutes | ignoruje čas | 0 výsledkov | nikto – BBC má čas prípravy len v pásmach (najmenšie „less than 30 mins“) |
+| French chicken dishes with mushrooms and wine | Wild mushroom soup, Creamy mushroom sauce, Leftover chicken and mushroom risotto | Poached chicken in white wine, Creamy mushroom sauce, **Chicken chasseur** for a crowd | Lucene – vďaka origin = France |
+| poulet chasseur | Slow cooker chicken chasseur, Chicken chasseur for a crowd, Chicken chasseur, (4. Poulet sauté au vinaigre) | Chicken chasseur ×3, **Hunter's chicken** | Lucene – alias z Wikipédie |
+| hlavné ingrediencie chicken chasseur | recepty s „chasseur“ v názve | Coq au vin, Beef bourguignon, Chicken chasseur (všetkých 6 ingrediencií) | Lucene – zoznam ingrediencií z Wikipédie |
+| chocolate cake without eggs | Easy chocolate cake (s vajcami) | **Vegan chocolate cake**, **Eggless chocolate cake** | Lucene – MUST_NOT |
+| garlic butter prawns | **Prawns with garlic butter**, Spanish garlic prawns | Spanish garlic prawns, Garlic and chilli prawns, Prawns with garlic butter | starý index |
+| mary berry scones | Mary Berry's scones, Plain scones…, Sultana scones | Mary Berry's scones, Mary Berry's drop scones, Mary Berry's pavlova | podobné |
+| chiken currry (preklep) | Indian fish curry | Easy Chinese chicken curry, Easy chicken curry (fuzzy) | Lucene |
+
+^ rýchlosť ^ starý index ^ Lucene ^
+| načítanie | 0,6 s (celý JSON do pamäte) | 0,8 s (štart JVM + otvorenie indexu) |
+| jeden dopyt | 0,1 – 10 ms | 15 – 50 ms, fuzzy ~200 ms |
+| veľkosť | 12,7 MB | 13,2 MB (+ uložené polia a polia z Wikipédie) |
+
+Starý index je rýchlejší (malý slovník, žiadne filtre), Lucene je presnejší: na 4 z 5 otázok z 1. časti odpovedá správne, starý index na žiadnu z otázok, ktoré potrebujú Wikipédiu.
+
+===== 6. Testy =====
+
+''test_lucene.py'' (10 testov: filtre z prirodzeného jazyka, alias z Wikipédie, fráza, fuzzy, range, MUST_NOT, národnosť, ''--like-dish''). Spolu s testami regexov a indexera 50 testov, všetky prechádzajú.
