@@ -1,0 +1,204 @@
+{
+  "recipes": 10068,
+  "wiki_food_pages": 17144,
+  "wiki_aliases": 57876,
+  "dish": {
+    "links": 9125,
+    "recipes_with_link": 9125,
+    "unique_wiki_pages": 1571
+  },
+  "cuisine": {
+    "links": 5510,
+    "recipes_with_link": 5298,
+    "unique_wiki_pages": 22
+  },
+  "ingredient": {
+    "links": 58293,
+    "recipes_with_link": 9905,
+    "unique_wiki_pages": 522
+  },
+  "recipes_with_any_link": 10028,
+  "unique_wiki_pages_total": 1764,
+  "dish_matched_by_n_tokens": {
+    "1": 5294,
+    "2": 3283,
+    "3": 478,
+    "4": 69,
+    "5": 1
+  },
+  "dish_ends_at_head": 8192,
+  "dish_specific": {
+    "links": 3831,
+    "unique_wiki_pages": 1081
+  },
+  "dish_matched_by_alias_source": {
+    "redirect": 4211,
+    "alternate_name": 335,
+    "title": 4579
+  },
+  "top_dishes": [
+    [
+      "Salad",
+      187
+    ],
+    [
+      "Tart",
+      148
+    ],
+    [
+      "Lamb and mutton",
+      143
+    ],
+    [
+      "Pasta",
+      139
+    ],
+    [
+      "Curry",
+      134
+    ],
+    [
+      "Cake",
+      129
+    ],
+    [
+      "Pie",
+      123
+    ],
+    [
+      "Cookie",
+      97
+    ],
+    [
+      "Stew",
+      97
+    ],
+    [
+      "Soup",
+      91
+    ],
+    [
+      "Pancake",
+      88
+    ],
+    [
+      "Cheesecake",
+      84
+    ],
+    [
+      "Risotto",
+      74
+    ],
+    [
+      "Salmon",
+      67
+    ],
+    [
+      "Gratin",
+      62
+    ],
+    [
+      "Pork",
+      61
+    ],
+    [
+      "Stir frying",
+      61
+    ],
+    [
+      "Hamburger",
+      58
+    ],
+    [
+      "Taco",
+      57
+    ],
+    [
+      "Cupcake",
+      54
+    ]
+  ],
+  "top_ingredient_pages": [
+    [
+      "Garlic",
+      4311
+    ],
+    [
+      "Butter",
+      3751
+    ],
+    [
+      "Olive oil",
+      3652
+    ],
+    [
+      "Flour",
+      2879
+    ],
+    [
+      "Onion",
+      2697
+    ],
+    [
+      "Eggs as food",
+      2629
+    ],
+    [
+      "Chili pepper",
+      1737
+    ],
+    [
+      "Cream",
+      1522
+    ],
+    [
+      "Coriander",
+      1156
+    ],
+    [
+      "Thyme",
+      1133
+    ],
+    [
+      "Vinegar",
+      1119
+    ],
+    [
+      "Scallion",
+      1068
+    ],
+    [
+      "Paprika",
+      852
+    ],
+    [
+      "Soy sauce",
+      845
+    ],
+    [
+      "Potato",
+      807
+    ],
+    [
+      "Chicken as food",
+      730
+    ],
+    [
+      "Parmesan",
+      713
+    ],
+    [
+      "Yogurt",
+      695
+    ],
+    [
+      "Basil",
+      552
+    ],
+    [
+      "Fennel",
+      482
+    ]
+  ],
+  "seconds": 151.6
+}

@@ -1,0 +1,22 @@
+  <page>
+    <title>Wikipedia:Adding Wikipedia articles to Nupedia</title>
+    <ns>4</ns>
+    <id>724</id>
+    <redirect title="Wikipedia:Nupedia and Wikipedia" />
+    <revision>
+      <id>15899247</id>
+      <parentid>754272</parentid>
+      <timestamp>2003-03-17T11:02:55Z</timestamp>
+      <contributor>
+        <username>MartinHarper</username>
+        <id>5862</id>
+      </contributor>
+      <minor />
+      <comment>#REDIRECT [[Wikipedia:Nupedia and Wikipedia]] (moved to meta)</comment>
+      <origin>15899247</origin>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="45" sha1="trwktkmxm178irb5dwf84c3ftzk9ysr" xml:space="preserve">#REDIRECT [[Wikipedia:Nupedia and Wikipedia]]</text>
+      <sha1>trwktkmxm178irb5dwf84c3ftzk9ysr</sha1>
+    </revision>
+  </page>

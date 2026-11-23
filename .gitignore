@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+
+# local settings (copy .env.example to .env)
+.env
+
+# backup copy of part 1 (the same code is in the first git commit, tag odovzdanie-1)
+odovzdanie1_zaloha/
+*.zip
+
+# data: crawled HTML (3.5 GB), indexes and Spark outputs are generated, not versioned;
+# only small statistics / reports are kept
+data/*
+!data/compare_indexes.json
+!data/lucene_index_stats.json
+!data/spark/
+data/spark/*
+!data/spark/recipes_stats.json
+!data/spark/joined/
+data/spark/joined/*
+!data/spark/joined/stats.json
+!data/spark/joined/samples.json
+!data/wiki/
+data/wiki/*
+!data/wiki/full/
+data/wiki/full/*
+!data/wiki/full/stats.json

@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from indexer import tokenize, singular, minutes, idf_classic, idf_prob
+from indexer import tokenize, singular, minutes, idf_classic, idf_prob, idf_smooth
 
 
 class TestTokenize(unittest.TestCase):
@@ -60,6 +60,12 @@ class TestOther(unittest.TestCase):
         self.assertEqual(idf_classic(100, 100), 0)
         self.assertEqual(idf_prob(100, 60), 0)
         self.assertGreater(idf_prob(100, 1), idf_prob(100, 10))
+
+    def test_idf_smooth(self):
+        self.assertAlmostEqual(idf_smooth(100, 10), math.log(11))
+        self.assertAlmostEqual(idf_smooth(100, 100), math.log(2))  # never 0
+        self.assertGreater(idf_smooth(100, 1), idf_smooth(100, 10))
+        self.assertGreater(idf_smooth(100, 60), 0)
 
 
 if __name__ == "__main__":

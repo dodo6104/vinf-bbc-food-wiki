@@ -1,3 +1,8 @@
+"""BFS crawler of BBC Food recipes.
+
+The frontier is kept on disk (links.txt + index.txt), so the crawl can be stopped and resumed.
+Only recipe pages are saved; other pages (chefs, collections, A-Z lists) are used to find links.
+"""
 import os
 import re
 import json
@@ -18,14 +23,15 @@ RE_FOOD = re.compile(r'href="(?:https?://www\.bbc\.co\.uk)?(/food(?:/[a-z0-9_\-]
 RE_RECIPE = re.compile(r'^/food/recipes/[a-z0-9_\-]+_\d+$')
 RE_DISALLOWED = re.compile(r'^/food/(favourites|(menus|recipes)/[^/]+/shopping-list)')
 
-RETRY_STATUS = {429, 500, 502, 503, 504}
-SLEEP = (0.5, 1.0)
+RETRY_STATUS = {429, 500, 502, 503, 504}  # only these are worth retrying
+SLEEP = (0.5, 1.0)  # random pause between requests in seconds (~1-2 requests/s)
 
 session = requests.Session()
 session.headers.update(HEADERS)
 
 
 def fetch(path, retries=3):
+    """Download one page -> (html or None, request metadata)."""
     meta = {"url": BASE + path}
     for attempt in range(1, retries + 1):
         meta["attempts"] = attempt
@@ -44,16 +50,16 @@ def fetch(path, retries=3):
             time.sleep(random.uniform(*SLEEP))
             if r.status_code == 200:
                 if "charset" not in meta["content_type"].lower():
-                    r.encoding = "utf-8"
+                    r.encoding = "utf-8"  # BBC sends no charset; without this "½" becomes "Â½"
                 return r.text, meta
             if r.status_code not in RETRY_STATUS:
                 return None, meta
             if r.headers.get("Retry-After", "").isdigit():
                 wait = max(wait, int(r.headers["Retry-After"]))
-            print(f"  chyba {r.status_code}, skusam znova o {wait}s")
+            print(f"  error {r.status_code}, retrying in {wait}s")
         except requests.RequestException as e:
             meta["error"] = str(e)
-            print(f"  chyba {e}, skusam znova o {wait}s")
+            print(f"  error {e}, retrying in {wait}s")
         if attempt < retries:
             time.sleep(wait)
     return None, meta
@@ -64,12 +70,14 @@ def recipe_file(path):
 
 
 def write_atomic(file, text):
+    # write to .tmp first, so an interrupted crawl never leaves a half-written file
     with open(file + ".tmp", "w", encoding="utf-8") as f:
         f.write(text)
     os.replace(file + ".tmp", file)
 
 
 def load_state():
+    """Frontier from disk -> (links, index of the next link to process)."""
     if os.path.exists(LINKS_FILE):
         with open(LINKS_FILE, encoding="utf-8") as f:
             links = [line.strip() for line in f if line.strip()]
@@ -92,7 +100,7 @@ def save_index(i):
 
 def crawl(max_pages=None):
     os.makedirs(RECIPES_DIR, exist_ok=True)
-    print("Data sa ukladaju do:", DATA_DIR)
+    print("Data directory:", DATA_DIR)
 
     links, i = load_state()
     seen = set(links)
@@ -105,7 +113,7 @@ def crawl(max_pages=None):
     with open(RECIPE_LINKS_FILE, encoding="utf-8") as f:
         recipe_count = sum(1 for line in f if line.strip())
     start = i
-    print(f"Liniek v zozname: {len(links)}, vybavenych: {i}")
+    print(f"Links in the frontier: {len(links)}, processed: {i}")
 
     with open(LINKS_FILE, "a", encoding="utf-8") as links_out, \
          open(RECIPE_LINKS_FILE, "a", encoding="utf-8") as recipes_out, \
@@ -113,7 +121,7 @@ def crawl(max_pages=None):
         while i < len(links) and (max_pages is None or i - start < max_pages):
             path = links[i]
             i += 1
-            print(f"[{i}/{len(links)}] receptov: {recipe_count} | {path}")
+            print(f"[{i}/{len(links)}] recipes: {recipe_count} | {path}")
 
             if RE_DISALLOWED.match(path):
                 save_index(i)
@@ -123,12 +131,14 @@ def crawl(max_pages=None):
             file = recipe_file(path)
 
             if is_recipe and os.path.exists(file):
+                # already downloaded (resumed crawl): only extract links again
                 with open(file, encoding="utf-8") as f:
                     html = f.read()
                 meta = None
             else:
                 html, meta = fetch(path)
                 if html is not None:
+                    # a recipe is saved under its URL after redirects -> no duplicates
                     final = meta["final_url"].replace(BASE, "", 1).split("#")[0].rstrip("/")
                     if final != path:
                         seen.add(final)
@@ -140,7 +150,7 @@ def crawl(max_pages=None):
                     if html is not None and is_recipe:
                         write_atomic(file, html)
                         meta["file"] = os.path.basename(file)
-                        print("  recept ulozeny")
+                        print("  recipe saved")
                 if html is None:
                     meta_out.write(json.dumps(meta, ensure_ascii=False) + "\n")
                     meta_out.flush()
@@ -169,10 +179,10 @@ def crawl(max_pages=None):
 
             save_index(i)
 
-    print("vybavenych liniek:", i)
-    print("liniek v zozname:", len(links))
-    print("najdenych receptov:", recipe_count)
-    print("receptov na disku:", sum(1 for f in os.listdir(RECIPES_DIR) if f.endswith(".html")))
+    print("processed links:", i)
+    print("links in the frontier:", len(links))
+    print("recipe links found:", recipe_count)
+    print("recipes on disk:", sum(1 for f in os.listdir(RECIPES_DIR) if f.endswith(".html")))
 
 
 if __name__ == "__main__":

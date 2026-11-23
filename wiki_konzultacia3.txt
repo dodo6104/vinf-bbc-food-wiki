@@ -1,0 +1,132 @@
+====== Konzultácia 3 – Spracovanie veľkých dát (Spark) ======
+
+**Termín:** 11.11.2026
+
+Nadväzuje na [[user:dominik.mojto:1_odovzdanie|1. odovzdanie]]. Kód z 1. časti zostal nezmenený, Spark ho volá paralelne.
+
+===== 1. Prechod na Apache Spark =====
+
+**Cluster:** Apache Spark 4.0.1 v režime **Standalone** v Dockeri (''docker-compose.yml''): 1 master + 2 workeri (každý 4 jadrá, 3 GB RAM). Všetky kontajnery vidia rovnaký priečinok projektu (''/app'') a wiki dump (''/data''), preto netreba HDFS. Joby sa spúšťajú cez ''spark-submit'' (''spark/run.sh''), priebeh je na ''http://localhost:8080'' a '':4040''.
+
+<code>
+ wiki dump (27 GB .bz2) ──► wiki_extract.py ──► food_pages, food_aliases ─┐
+                                                                         ├──► join_wiki.py ──► links, recipes_enriched
+ 10 068 HTML receptov ────► recipes_extract.py ──► recipes ──────────────┘
+                     (všetko Parquet, spark-submit na master, úlohy bežia na 2 workeroch)
+</code>
+
+^ krok ^ Spark job ^ vstup ^ výstup ^ čas ^
+| extrakcia receptov | ''spark/recipes_extract.py'' | 10 068 HTML (3,5 GB) | ''data/spark/recipes'' (Parquet, 15 MB) | 60 s |
+| spracovanie Wikipédie | ''spark/wiki_extract.py'' | EN dump, 27 GB bz2 | ''food_pages'' (18 MB), ''food_aliases'' (2 MB) | 42 min |
+| join | ''spark/join_wiki.py'' | oba výstupy | ''links'', ''recipes_enriched'' (19 MB) | 2,5 min |
+
+**Extrakcia receptov cez Spark:** každý HTML súbor je jeden záznam a na každý sa zavolá pôvodná funkcia ''extract()'' z ''extractor.py'' (rovnaké regexy ako v 1. časti). 10 068 malých súborov sa uloží do jedného Parquetu. Výstup je **zhodný s ''recipes.tsv'' z 1. časti** (porovnané pole po poli, 0 rozdielov).
+
+Problém: Spark/Hadoop pri čítaní priečinka **ticho preskakuje súbory začínajúce na „_“** (považuje ich za skryté), čím by sa stratilo 13 receptov (napr. ''_schichttorte_49934.html''). Riešenie: medzi workerov sa rozdelí zoznam ciest a každý worker si súbory číta sám.
+
+<code python>
+paths = sorted(os.path.join(recipes_dir, f) for f in os.listdir(recipes_dir) if f.endswith(".html"))
+recipes = spark.createDataFrame(spark.sparkContext.parallelize(paths, 64).map(to_row))
+</code>
+
+===== 2. Wikipédia: dump a extrakcia (REGEX) =====
+
+**Dump:** [[https://dumps.wikimedia.org/enwiki/20261101/|enwiki-20261101-pages-articles-multistream.xml.bz2]] (27 GB, overené MD5). ''pages-articles'' obsahuje aktuálny wikitext článkov aj redirecty bez histórie a diskusií. Dump sa nerozbaľuje (~100 GB): bz2 je deliteľný, takže ho Spark číta priamo po 806 častiach paralelne.
+
+**Čítanie po stránkach** (rovnaký princíp ako ''StreamXmlRecordReader begin=page end=/page''): Hadoop ''TextInputFormat'' s oddeľovačom ''</page>'', 1 záznam = 1 stránka.
+
+<code python>
+raw = sc.newAPIHadoopFile(dump_path, "org.apache.hadoop.mapreduce.lib.input.TextInputFormat",
+        "org.apache.hadoop.io.LongWritable", "org.apache.hadoop.io.Text",
+        conf={"textinputformat.record.delimiter": "</page>"}).map(lambda kv: kv[1])
+parsed = raw.mapPartitions(parse_partition).persist(StorageLevel.MEMORY_AND_DISK)
+</code>
+
+**Regexy** (''spark/wiki_regex.py''): z každej stránky ''<title>'', ''<ns>'' (len články, ns=0), ''<redirect title>'' a ''<text>''. Článok je o jedle, ak má ''{{Infobox food}}'' alebo jedlovú kategóriu:
+
+<code python>
+RE_INFOBOX_FOOD = re.compile(r"\{\{\s*Infobox[ _](?:prepared[ _])?food\b", re.I)
+RE_CATEGORY = re.compile(r"\[\[\s*Category\s*:\s*([^\]|]+?)\s*(?:\|[^\]]*)?\]\]", re.I)
+RE_FOOD_CATEGORY = re.compile(r"\b(dishes|cuisine|foods|desserts|cakes|breads|pastries|soups|stews|sauces|"
+                              r"condiments|salads|sandwiches|cheeses|sausages|confectionery|...)\b", re.I)
+RE_LINK = re.compile(r"\[\[(?:[^\]|]*\|)?([^\]|]*)\]\]")        # [[Olive oil|oil]] -> oil
+RE_REF = re.compile(r"<ref\b[^>/]*/>|<ref\b[^>]*>.*?</ref>", re.S | re.I)
+</code>
+
+Infobox sa vyberie podľa párových ''{{ }}'' (počítajú sa vnorené šablóny) a polia sa delia podľa ''|'' mimo vnorených ''[[ ]]'' a ''{{ }}''. Funguje to pri jednom poli na riadok aj pri všetkých poliach na jednom riadku. Hodnoty sa vyčistia od odkazov, šablón, referencií a HTML a rozdelia na zoznam. Názvy a krajiny sa **nedelia podľa „and“** („Central and Eastern Europe“, „Bacon, lettuce and tomato“).
+
+Ukážka – článok [[https://en.wikipedia.org/wiki/Gazpacho|Gazpacho]]:
+
+<code>
+| alternate_name   = Andalusian gazpacho, gaspacho
+| country          = [[Spain]], [[Portugal]]
+| main_ingredient  = water, [[olive oil]], [[vinegar]], [[garlic]], [[tomato]], [[cucumber]], other vegetables
+→ alternate_name: [Andalusian gazpacho, gaspacho]   country: [Spain, Portugal]
+  main_ingredient: [water, olive oil, vinegar, garlic, tomato, cucumber]   course: [Appetizer]   served: Cold
+</code>
+
+**Aliasy (join vo wiki):** redirecty ⋈ jedlové články podľa názvu cieľa → tabuľka ''alias → článok'' (názov, ''alternate_name'', redirecty). Napr. Chicken chasseur ← Poulet chasseur, Hunter's chicken, poulet sauté chasseur.
+
+^ Wikipédia (celý dump) ^ počet ^
+| článkov | 7 259 919 |
+| redirectov | 12 097 295 |
+| **jedlových článkov** | **17 144** (7 470 s Infobox food) |
+| aliasov | 70 182 (16 471 názvov, 5 314 alternate_name, 48 397 redirectov) |
+
+===== 3. Join recepty ↔ Wikipédia =====
+
+**Prečo:** BBC Food vie, ako jedlo uvariť, Wikipédia vie, odkiaľ pochádza a ako sa ešte volá. Bez joinu nevieme odpovedať na otázky z 1. časti („French chicken dishes“, „poulet chasseur“, „recepty s hlavnými ingredienciami chicken chasseur“).
+
+**Ako:** tri equi-joiny (DataFrame ''join'') na normalizovanom názve: malé písmená, bez diakritiky a interpunkcie, jednotné číslo (rovnaká funkcia ''singular()'' ako v indexeri z 1. časti).
+
+^ join ^ kľúč receptu ^ = ^ kľúč wiki ^ príklad ^
+| **jedlo** | n-gramy názvu receptu (časť pred „with“) | = | alias článku | Slow cooker **chicken chasseur** → Chicken chasseur |
+| **kuchyňa** | BBC ''cuisine'' + „cuisine“ | = | alias článku | French → French cuisine |
+| **ingrediencia** | BBC ''ingredient_id'' | = | názov/redirect článku | ''double_cream'' → Cream |
+
+Pri jedle sa z kandidátov vyberie n-gram, ktorý **končí hlavným slovom** (posledné slovo pred „with“ = typ jedla), potom najdlhší: „Squash and sweet potato **quesadilla**“ → Quesadilla, nie Sweet potato. Odfiltrované sú jednoslovné ''alternate_name'' (zvyšky zoznamov) a aliasy so zátvorkou, ktorá nie je o jedle („Orange (character)“, „Mint (candy)“).
+
+<code python>
+best = Window.partitionBy("recipe_id").orderBy(
+    F.desc("ends_at_head"), F.desc("n"), F.desc("has_infobox"), SOURCE_RANK, "page_id")
+dish = name_grams.join(aliases, "key").withColumn("rank", F.row_number().over(best)).filter("rank = 1")
+</code>
+
+==== Štatistika joinu ====
+
+^ join ^ receptov s prepojením ^ unikátnych wiki stránok ^
+| jedlo | 9 125 z 10 068 (91 %) | 1 571 |
+| – z toho konkrétne jedlo (2+ slová) | 3 831 | 1 081 |
+| – z toho všeobecný typ (1 slovo: Salad, Tart…) | 5 294 | 490 |
+| kuchyňa | 5 298 z 5 356 receptov s kuchyňou | 22 |
+| ingrediencie | 9 905 | 522 |
+| **spolu** | **10 028 (99,6 %)** | **1 764** |
+
+**Presnosť** (ručne na náhodnej vzorke): konkrétne jedlá 36/40 (~90 %), všeobecné typy 24/30 (~80 %). Chyby: napr. „Five-spice chicken“ → Five-spice powder, „Kale crisps“ → Crisp (dessert).
+
+==== Ukážky ====
+
+^ recept (BBC) ^ wiki článok ^ krajina ^ hlavné ingrediencie (wiki) ^ kuchyňa ^
+| [[https://www.bbc.co.uk/food/recipes/slow_cooker_chicken_05752|Slow cooker chicken chasseur]] | [[https://en.wikipedia.org/wiki/Chicken_chasseur|Chicken chasseur]] | France | chicken, mushrooms, tomatoes, onions, shallots, wine | French cuisine |
+| [[https://www.bbc.co.uk/food/recipes/shortbread_1290|Shortbread]] | [[https://en.wikipedia.org/wiki/Shortbread|Shortbread]] | Scotland | flour, butter, white sugar | British cuisine |
+| [[https://www.bbc.co.uk/food/recipes/bananabread_85720|Easy banana bread]] | [[https://en.wikipedia.org/wiki/Banana_bread|Banana bread]] | United States | bananas, wheat, water, sugar | American cuisine |
+| [[https://www.bbc.co.uk/food/recipes/mary_berrys_perfect_34317|Mary Berry's easy Victoria sponge]] | [[https://en.wikipedia.org/wiki/Sponge_cake|Sponge cake]] | United Kingdom | wheat flour, sugar, egg whites, baking powder | British cuisine |
+| [[https://www.bbc.co.uk/food/recipes/yorkshire_pudding_69240|Mary Berry's Yorkshire puddings]] | [[https://en.wikipedia.org/wiki/Yorkshire_pudding|Yorkshire pudding]] | United Kingdom | milk, water, flour, eggs | British cuisine |
+
+===== 4. Zaujímavé atribúty z Wikipédie =====
+
+^ atribút ^ zdroj ^ na čo ^
+| ''country'', ''region'' | Infobox food | pôvod jedla: „French chicken dishes“ |
+| ''alternate_name'' + redirecty | Infobox, ''<redirect>'' | iné názvy: „poulet chasseur“ → Chicken chasseur |
+| ''main_ingredient'' | Infobox food | recepty s ingredienciami typického jedla |
+| ''course'', ''served'' | Infobox food | filter: predjedlo, dezert, podávané studené |
+| jedlové kategórie | ''[[Category:...]]'' | „Vegan cuisine“, „Tomato dishes“, „Italian soups“ |
+| abstrakt | prvý odstavec článku | krátky popis jedla vo výsledkoch |
+
+Tieto polia sú v ''recipes_enriched'' (recept + atribúty jeho jedla, kuchyne a ingrediencií) a budú vstupom pre PyLucene index v Konzultácii 4.
+
+===== 5. Unit testy =====
+
+''test_wiki_regex.py'' – 26 testov na **25 reálnych stránkach** z dumpu (''tests/wiki_pages/'': 20 jedál s infoboxom, 2 len cez kategóriu, redirect, nejedlový článok, stránka mimo článkov) + normalizácia a n-gramy pre join. Spolu s ''test_indexer.py'' 40 testov, všetky prechádzajú (''python -m unittest'').
+
+**Zmena v indexeri z 1. časti:** probabilistické idf nie je povolené ako jedna z dvoch metód, preto pribudlo vyhladené idf ''log(1 + N/df)'' (striktne kladné, ''python main.py compare'' porovnáva classic vs. smooth).

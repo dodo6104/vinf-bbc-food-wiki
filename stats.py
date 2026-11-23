@@ -1,3 +1,4 @@
+"""Statistics of the crawl, the downloaded data and the index (Markdown tables)."""
 import os
 import csv
 import json
@@ -24,9 +25,9 @@ def crawl_stats():
     print("\n## Crawl\n")
     print("| | |\n|---|---|")
     with open(INDEX_FILE) as f:
-        row("vybavenych liniek", f"{int(f.read().strip() or 0):,}")
-    row("liniek vo fronte", f"{count_lines(LINKS_FILE):,}")
-    row("najdenych liniek na recepty", f"{count_lines(RECIPE_LINKS_FILE):,}")
+        row("processed links", f"{int(f.read().strip() or 0):,}")
+    row("links in the frontier", f"{count_lines(LINKS_FILE):,}")
+    row("recipe links found", f"{count_lines(RECIPE_LINKS_FILE):,}")
 
     if not os.path.exists(METADATA_FILE):
         return
@@ -36,7 +37,7 @@ def crawl_stats():
     with open(METADATA_FILE, encoding="utf-8") as f:
         for line in f:
             m = json.loads(line)
-            status[m.get("status", "chyba spojenia")] += 1
+            status[m.get("status", "connection error")] += 1
             if m.get("status") == 200:
                 elapsed.append(m["elapsed_ms"])
                 size += m["size_bytes"]
@@ -45,13 +46,13 @@ def crawl_stats():
                 first = first or m["fetched_at"]
                 last = m["fetched_at"]
 
-    row("zaznamenanych requestov (metadata.jsonl)", f"{sum(status.values()):,}")
+    row("logged requests (metadata.jsonl)", f"{sum(status.values()):,}")
     for code, n in sorted(status.items(), key=lambda x: str(x[0])):
         row(f"status {code}", f"{n:,}")
-    row("z toho stiahnutych receptov", f"{recipes:,}")
-    row("stiahnute data", mb(size))
-    row("priemerna odozva", f"{sum(elapsed) / len(elapsed):,.0f} ms")
-    row("obdobie", f"{first} az {last}")
+    row("of which downloaded recipes", f"{recipes:,}")
+    row("downloaded data", mb(size))
+    row("average response time", f"{sum(elapsed) / len(elapsed):,.0f} ms")
+    row("period", f"{first} to {last}")
 
 
 def disk_stats():
@@ -59,9 +60,9 @@ def disk_stats():
     print("| | |\n|---|---|")
     files = [f for f in os.listdir(RECIPES_DIR) if f.endswith(".html")]
     sizes = [os.path.getsize(os.path.join(RECIPES_DIR, f)) for f in files]
-    row("HTML receptov", f"{len(files):,}")
-    row("velkost HTML receptov", mb(sum(sizes)))
-    row("priemerna velkost receptu", f"{sum(sizes) / len(sizes) / 1024:,.0f} kB")
+    row("recipe HTML files", f"{len(files):,}")
+    row("size of recipe HTML", mb(sum(sizes)))
+    row("average recipe size", f"{sum(sizes) / len(sizes) / 1024:,.0f} kB")
     for name, path in [("recipes.tsv", RECIPES_TSV), ("search_index.json", SEARCH_INDEX_FILE),
                        ("links.txt", LINKS_FILE), ("metadata.jsonl", METADATA_FILE)]:
         if os.path.exists(path):
@@ -69,17 +70,17 @@ def disk_stats():
 
 
 def relevance_stats():
-    print("\n## Relevantnost\n")
+    print("\n## Relevance\n")
     csv.field_size_limit(2**31 - 1)
     with open(RECIPES_TSV, encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
 
     relevant = sum(1 for r in rows if r["name"] and r["ingredients"] and r["instructions"])
     print("| | |\n|---|---|")
-    row("receptov v TSV", f"{len(rows):,}")
-    row("relevantnych (nazov + ingrediencie + postup)", f"{relevant:,} ({relevant / len(rows):.1%})")
+    row("recipes in TSV", f"{len(rows):,}")
+    row("relevant (name + ingredients + method)", f"{relevant:,} ({relevant / len(rows):.1%})")
 
-    print("\n| pole | vyplnene |\n|---|---|")
+    print("\n| field | filled |\n|---|---|")
     for field in rows[0]:
         filled = sum(1 for r in rows if r[field])
         print(f"| {field} | {filled:,} ({filled / len(rows):.1%}) |")
@@ -92,15 +93,15 @@ def index_stats():
         data = json.load(f)
     print("\n## Index\n")
     print("| | |\n|---|---|")
-    row("dokumentov", f"{data['N']:,}")
-    row("termov v slovniku", f"{len(data['index']):,}")
-    row("tokenov", f"{sum(data['doc_len']):,}")
-    row("postingov", f"{sum(len(p) for p in data['index'].values()):,}")
-    row("priemerna dlzka dokumentu", f"{sum(data['doc_len']) / data['N']:,.0f} tokenov")
+    row("documents", f"{data['N']:,}")
+    row("terms in the dictionary", f"{len(data['index']):,}")
+    row("tokens", f"{sum(data['doc_len']):,}")
+    row("postings", f"{sum(len(p) for p in data['index'].values()):,}")
+    row("average document length", f"{sum(data['doc_len']) / data['N']:,.0f} tokens")
 
 
 def stats():
-    print("# Statistika")
+    print("# Statistics")
     crawl_stats()
     disk_stats()
     relevance_stats()
