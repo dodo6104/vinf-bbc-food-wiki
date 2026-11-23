@@ -1,0 +1,19 @@
+g
+kg
+mg
+oz
+lb
+lbs
+# objem
+ml
+l
+fl
+tbsp
+tsp
+# dlzka
+cm
+mm
+in
+# teplota
+c
+f

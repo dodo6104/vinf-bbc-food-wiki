@@ -1,0 +1,156 @@
+====== Konzultácia 2b ======
+
+**Termín:** 28.10.2026
+
+Nadväzuje na [[user:dominik.mojto:1_konzultacia|Konzultáciu 1]] a [[user:dominik.mojto:2a_konzultacia|Konzultáciu 2a]].
+
+===== 1. Dokončený crawler =====
+
+Architektúra zostala rovnaká ako v 2a. Zmeny oproti 2a:
+
+^ Zmena ^ Dôvod ^
+| ''RE_FOOD'' zachytí aj odkazy s kotvou ''#...'' | A-Z stránkovanie (''/a-z/b/1#featured-content'') pôvodný regex vynechával |
+| metadáta každého requestu do ''data/metadata.jsonl'' | štatistika, kontrola chýb (url, final_url, status, content_type, size_bytes, elapsed_ms, fetched_at, attempts, is_recipe, links_found, links_new) |
+| opakovanie iba pri 429, 5xx a sieťovej chybe, rešpektuje ''Retry-After'' | 403/404 a pod. nemá zmysel opakovať |
+| recept sa ukladá pod URL po presmerovaní | bez duplikátov |
+| preskakovanie ciest zakázaných v robots.txt | ''/food/favourites'', ''*/shopping-list'' |
+| ''requests.Session'', zápis súboru cez ''.tmp'' | rýchlejšie spojenie, žiadne polovičné súbory po prerušení |
+| sleep 0,5–1 s (pôvodne 1–2 s) | server nevracal 429, priemerná odozva 800 ms |
+
+===== 2. Stiahnuté dáta + štatistika =====
+
+^ ^ ^
+| vybavených odkazov | 48 246 |
+| HTTP 200 / 404 / 500 | 47 294 / 91 / 4 |
+| **receptov na disku** | **10 068** |
+| veľkosť HTML receptov | **3,3 GB** (priemerne 340 kB) |
+| relevantné (recept s názvom, ingredienciami aj postupom) | 10 068 z 48 246 navštívených stránok (~21 %) |
+| pokrytie voči [[https://www.bbc.co.uk/food/sitemap.xml|sitemap.xml]] | 10 068 / 10 069 |
+| ''recipes.tsv'' | 28 MB |
+
+Ostatné stránky (kuchári, kolekcie, A-Z zoznamy) slúžia len na objavovanie odkazov a neukladajú sa. Štatistika sa generuje príkazom ''python main.py stats''.
+
+===== 3. Dokončený extraktor =====
+
+Extraktor spracoval všetkých 10 068 receptov. Zmeny oproti [[user:dominik.mojto:2a_konzultacia|Konzultácii 2a]]:
+
+  * Názov, popis, autor, porcie, hodnotenie, ingrediencie a postup sa extrahujú regexmi z **viditeľného HTML** (''<h1 id="main-heading">'', ''data-testid="recipe-description"'', ''recipe-ingredients'', ''recipe-method'', ''<dt>Serve</dt>''…). Zo štruktúrovaných dát ''application/ld+json'' sa berú už len polia, ktoré na stránke nie sú zobrazené: category, cuisine, keywords, dátumy a čas vo formáte ''PT30M''.
+  * Overené na všetkých receptoch: názov, autor, porcie, počet hodnotení a počet ingrediencií aj krokov sa s pôvodnou extrakciou zhodujú na 100 %. Hodnotenie je v HTML zaokrúhlené na jedno desatinné miesto. Pri 491 receptoch HTML neobsahuje popis (v JSON-LD bol len text „BBC Food“ alebo zopakovaný názov).
+  * Výstup je namiesto ''recipes.csv'' v ''recipes.tsv'' (oddeľovač tabulátor) – jeden riadok = jeden recept, zoznamy (ingrediencie, kroky, diéty…) spojené cez '' | ''.
+
+==== Ukážky extrakcie ====
+
+Recept [[https://www.bbc.co.uk/food/recipes/chicken_curry_61994|Chicken curry]] (atribúty ''class'' skrátené).
+
+**Názov, autor, porcie, hodnotenie**
+
+<code html>
+<h1 id="main-heading" ...>Chicken curry </h1>
+<p>By <a href="/food/chefs/nadiya" ...>Nadiya Hussain</a>
+<dt>Serve</dt><dd>Serves 8</dd>
+An average of <!-- -->3.9<!-- --> out of 5 stars from <!-- -->49
+</code>
+
+<code python>
+RE_NAME   = re.compile(r'<h1[^>]*id="main-heading"[^>]*>(.*?)</h1>', re.S)
+RE_AUTHOR = re.compile(r'<p>By <a href="/food/chefs/[a-z0-9_\-]+"[^>]*>(.*?)</a>')
+RE_CHEF   = re.compile(r'href="/food/chefs/([a-z0-9_\-]+)"')
+RE_YIELD  = re.compile(r'<dt>Serve</dt><dd>(.*?)</dd>')
+RE_RATING = re.compile(r'An average of (?:<!-- -->)?([\d.]+)(?:<!-- -->)? out of 5 stars from (?:<!-- -->)?([1-9]\d*)')
+</code>
+
+→ name = ''Chicken curry'', author = ''Nadiya Hussain'', chef_id = ''nadiya'', servings = ''Serves 8'', rating_value = ''3.9'', rating_count = ''49''
+
+**Ingrediencie** – najprv blok medzi ''recipe-ingredients'' a ''recipe-method'', potom jednotlivé ''<li>'', z ktorých sa odstránia tagy:
+
+<code html>
+<li ...>100ml/3½fl oz neutral <a href="/food/oil" data-testid="ingredient-derived-link">oil</a>, such as vegetable </li>
+<li ...>3 tbsp <a href="/food/garlic" data-testid="ingredient-derived-link">garlic</a> paste</li>
+</code>
+
+<code python>
+RE_INGREDIENTS_BLOCK = re.compile(r'data-testid="recipe-ingredients"(.*?)data-testid="recipe-method"', re.S)
+RE_LI                = re.compile(r'<li[^>]*>(.*?)</li>', re.S)
+RE_INGREDIENT_ID     = re.compile(r'href="/food/([a-z0-9_\-]+)" data-testid="ingredient-derived-link"')
+</code>
+
+→ ingredients = ''100ml/3½fl oz neutral oil, such as vegetable | 3 tbsp garlic paste | 2 tbsp ginger paste | …'' (12 položiek)\\
+→ ingredient_ids = ''oil | garlic | ginger | onion | salt | tomato | garam_masala | …''
+
+**Postup** – rovnako, blok ''<ol>'' za ''recipe-method'':
+
+<code html>
+<div data-testid="recipe-method"><h2>Method</h2><ol>
+  <li ...><div ...><p>Heat the oil in a large saucepan over a high heat. Add the garlic and ginger pastes ...</p></div></li>
+</code>
+
+→ instructions = ''Heat the oil in a large saucepan over a high heat. … | Add the onion and salt … | …'' (5 krokov)
+
+**Polia, ktoré nie sú na stránke zobrazené** – z ''<script type="application/ld+json">'':
+
+<code>
+"prepTime":"PT30M","cookTime":"PT1H", ... "recipeCategory":"Main course","recipeCuisine":"Indian", ... "datePublished":"2024-10-08T15:00:00.000Z"
+</code>
+
+→ prep_time = ''PT30M'', cook_time = ''PT1H'', category = ''Main course'', cuisine = ''Indian'', date_published = ''2024-10-08T15:00:00.000Z''
+
+**Výsledný záznam v ''recipes.tsv''** (vybrané stĺpce):
+
+^ pole ^ hodnota ^
+| url | https://www.bbc.co.uk/food/recipes/chicken_curry_61994 |
+| name | Chicken curry |
+| description | This is the simplest curry you will ever make – it can be left to simmer for 30 minutes… |
+| author / chef_id | Nadiya Hussain / nadiya |
+| prep_time / cook_time | PT30M / PT1H |
+| prep_time_text / cook_time_text | less than 30 mins / 30 mins to 1 hour |
+| servings | Serves 8 |
+| category / cuisine | Main course / Indian |
+| rating_value / rating_count | 3.9 / 49 |
+| diets | egg_free %%|%% healthy %%|%% nut_free %%|%% pregnancy_friendly |
+| tips | If you want a curry with spice but much milder, add paprika instead of chilli powder. |
+
+Vyplnenosť polí:
+
+^ pole ^ vyplnené ^
+| name, ingredients, instructions, keywords, časy | 100 % |
+| description | 95,1 % |
+| servings | 99,3 % |
+| category | 98,2 % |
+| author, chef_id | 96,5 % |
+| rating | 96,2 % |
+| diets | 95,7 % |
+| cuisine | 53,2 % |
+| tips | 34,5 % |
+
+===== 4. Indexer a 2 metódy idf =====
+
+**Tokenizácia** (rovnaká pre dokumenty aj dopyty): odstránenie diakritiky a lowercase, ''without X'' / ''X-free'' → jeden token ''X_free'', odstránenie stopwords (188 slov), jednotiek (''g'', ''oz'', ''tbsp''…) a čísel mimo názvu, množné → jednotné číslo.
+
+<code>
+"Mary Berry's gluten-free Scones without eggs: 300g crème fraîche & the tomatoes"
+→ mary berry gluten_free scone egg_free creme fraiche tomato
+</code>
+
+**Index** – invertovaný index ''term → [[doc_id, tf], ...]'' + dĺžky dokumentov, vytvára sa raz (~14 s) a ukladá do ''search_index.json'' (12,7 MB): 10 068 dokumentov, 13 595 termov, 1,3 mil. postingov. Indexované polia: name (váha 3), keywords, description, ingredients, instructions, category, cuisine, diets, author.
+
+**Metódy idf a skóre:**
+
+^ metóda ^ vzorec ^
+| klasické | <nowiki>idf = log(N / df)</nowiki> |
+| probabilistické (Robertson–Spärck Jones) | <nowiki>idf = max(0, log((N − df + 0.5) / (df + 0.5)))</nowiki> |
+
+<code>
+score(d, q) = Σ (tf(t, d) / doc_len(d)) × idf(t)
+</code>
+
+**Porovnanie** (''python main.py compare''):
+
+^ dopyt ^ idf častých termov (classic / prob) ^ spoločných v top 10 ^
+| chicken curry | chicken 1,70 / 1,49 | 10 |
+| garlic butter prawns | garlic 0,81 / 0,22, butter 0,89 / 0,36 | 7 |
+| salt and pepper chicken wings | salt 0,29 / 0, pepper 0,59 / 0 | 9 |
+| chocolate cake without eggs | egg_free 0,58 / 0 | 10 |
+
+Obe metódy sa líšia len pri termoch vo veľkej časti receptov. Probabilistické idf termy vo viac ako polovici dokumentov úplne ignoruje (''salt'', ''pepper''), čo pomáha pri šume, ale pri „garlic butter prawns“ potlačí aj dôležitý ''garlic'' a do top 10 sa dostanú krevety bez cesnaku. Pri „without eggs“ ani jedna metóda negáciu nezvládne – riešením je filter (v Lucene Boolean ''MUST_NOT'').
+
+Vyhľadávanie: ''python main.py search "chicken curry" <nowiki>--idf prob --max-time 60 --serves 4</nowiki>''

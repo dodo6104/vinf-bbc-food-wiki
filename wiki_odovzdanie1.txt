@@ -1,0 +1,165 @@
+====== 1. Odovzdanie ======
+
+===== 1. Opis projektu =====
+
+Vyhľadávač receptov nad [[https://www.bbc.co.uk/food|BBC Food]], ktorý recepty obohacuje o informácie z Wikipédie (pôvod jedál, ingrediencie, kuchyne, kuchári). BBC Food vie, ako jedlo uvariť, Wikipédia vie, odkiaľ pochádza. Viac v [[user:dominik.mojto:1_konzultacia|Konzultácii 1]].
+
+V 1. časti: crawler (10 068 receptov), REGEX extraktor a vlastný indexer s dvoma metódami idf.
+
+===== 2. Scrapované stránky a extrahované dáta =====
+
+Stránky receptov ''https://www.bbc.co.uk/food/recipes/{nazov}_{id}'', objavované cez kolekcie, kuchárov, diéty a súvisiace recepty. Extrahované polia: name, description, author, časy, servings, category, cuisine, keywords, diets, rating, ingredients, instructions, tips, related_recipes (kompletné záznamy v [[user:dominik.mojto:2a_konzultacia|Konzultácii 2a]]).
+
+^ name ^ author ^ porcie ^ cuisine ^ diets ^ hodnotenie ^
+| [[https://www.bbc.co.uk/food/recipes/chicken_katsu_curry_48890|Chicken katsu curry]] | Annie Rigg | Serves 3–4 | Japanese | dairy_free, nut_free | 4.3 (56) |
+| [[https://www.bbc.co.uk/food/recipes/easy_chocolate_cake_31070|Easy chocolate cake]] | Rachel Manley | Serves 12 | – | nut_free, vegetarian | 3.7 (1903) |
+| [[https://www.bbc.co.uk/food/recipes/prawnswithgarlicbutt_86031|Prawns with garlic butter]] | – | Serves 2–3 | Spanish | egg_free, gluten_free | 4.9 (18) |
+| [[https://www.bbc.co.uk/food/recipes/tea_time_scones_77839|Mary Berry's scones]] | Mary Berry | Makes 16 | British | nut_free, vegetarian | 4.5 (508) |
+| [[https://www.bbc.co.uk/food/recipes/vegan_carbonara_77767|Vegan carbonara]] | Ben Rebuck | Serves 4 | – | vegan, egg_free | 3.6 (17) |
+
+===== 3. Otázky a odpovede =====
+
+The examples are based on the recipe [[https://www.bbc.co.uk/food/recipes/slow_cooker_chicken_05752]] and the article [[https://en.wikipedia.org/wiki/Chicken_chasseur]]. **Expected** is the target behaviour of the final system, **Current** is the actual top 5 of the current index for both idf methods (''python main.py search "<input>" <nowiki>--idf classic|prob</nowiki>'').
+
+  - **Query with an ingredient and rating filter**:
+    * **Input**: "Slow cooker chicken dishes rated above 4"
+    * **Expected**: A list of recipes where recipeIngredient contains "chicken", keywords contains "slow cooker" and aggregateRating > 4.0, sorted by rating.
+    * **Current (classic)**: 1. Slow cooker butter chicken, 2. Slow cooker macaroni cheese, 3. Slow cooker roast chicken, 4. Slow cooker chicken cacciatore, 5. Slow cooker barbecue-style pork chops
+    * **Current (prob)**: 1. Slow cooker butter chicken, 2. Slow cooker macaroni cheese, 3. Slow cooker roast chicken, 4. Slow cooker barbecue-style pork chops, 5. Slow cooker meatballs in tomato sauce
+    * The rare term "slow cooker" dominates, so non-chicken slow cooker recipes also rank high. Probabilistic idf gives "chicken" a lower weight (1.49 vs 1.70), so Slow cooker chicken cacciatore drops out of the top 5. "above 4" is dropped by tokenization (stopword, 1-char token); a rating filter is not implemented yet.
+  - **Query with a time filter**:
+    * **Input**: "Slow cooker chicken dishes with prep time under 20 minutes"
+    * **Expected**: A list of recipes where recipeIngredient contains "chicken", keywords contains "slow cooker" and prepTime <= 20 min, sorted by relevance.
+    * **Current (classic, prob)**: same top 5 as the previous query for each method.
+    * The time is only matched as text ("20", "minute"). The index has a ''<nowiki>--max-time</nowiki>'' filter, but BBC gives prep time only in buckets ("less than 30 mins"), so "under 20 minutes" cannot be answered exactly.
+  - **Query on dish origin from Wikipedia**:
+    * **Input**: "French chicken dishes with mushrooms and wine"
+    * **Expected**: Recipes where recipeIngredient contains "chicken", "mushrooms" and "wine", joined with Wikipedia (Hop 1: dish with place_of_origin = France, e.g. Chicken chasseur).
+    * **Current (classic)**: 1. Wild mushroom soup, 2. Creamy mushroom sauce, 3. Leftover chicken and mushroom risotto, 4. Chicken and mushroom casserole, 5. French dressing
+    * **Current (prob)**: 1. Wild mushroom soup, 2. Creamy mushroom sauce, 3. Leftover chicken and mushroom risotto, 4. French dressing, 5. Chicken and mushroom casserole
+    * Probabilistic idf again lowers "chicken", so French dressing moves above the chicken casserole. Without Wikipedia "French" only matches the word itself ("French dressing"); Chicken chasseur is not in the top 5. Needs the Wikipedia join from part 2.
+  - **Query via an alternative name from Wikipedia**:
+    * **Input**: "poulet chasseur"
+    * **Expected**: The query is mapped to "chicken chasseur" via the alternative names from Wikipedia (Hop 1: Chicken chasseur) and the system returns recipes whose name contains "chicken chasseur".
+    * **Current (classic, prob)**: 1. Slow cooker chicken chasseur, 2. Chicken chasseur for a crowd, 3. Chicken chasseur, 4. Poulet sauté au vinaigre, 5. Roast chicken with waffles
+    * Both methods return the same ranking (both terms are rare). Works partly thanks to the shared word "chasseur"; "poulet" only matches a different French recipe. The Wikipedia mapping poulet → chicken comes in part 2.
+  - **Query on main ingredients from Wikipedia**:
+    * **Input**: "Recipes with the main ingredients of chicken chasseur"
+    * **Expected**: The main ingredients from Wikipedia (Hop 1: chicken, mushrooms, tomatoes, onions or shallots, wine) and a list of recipes whose recipeIngredient contains as many of them as possible, sorted by number of matches and rating.
+    * **Current (classic, prob)**: 1. Slow cooker chicken chasseur, 2. Chicken chasseur for a crowd, 3. Chicken chasseur, 4. Romesco chicken one-pot stew, 5. Thai roast chicken
+    * Both methods return the same ranking. Returns chicken chasseur recipes themselves, not other recipes with the same ingredients – the ingredient list must come from Wikipedia (part 2).
+
+===== 4. Frameworky a knižnice =====
+
+Python 3, ''requests'' (sťahovanie) a štandardná knižnica: ''re'' (všetka extrakcia a tokenizácia), ''csv'' (zápis a čítanie TSV), ''json'', ''unicodedata'', ''argparse''. Bez Scrapy a BeautifulSoup – zadanie vyžaduje REGEX a sekvenčný crawl nepotrebuje framework.
+
+===== 5. Architektúra =====
+
+{{:user:dominik.mojto:untitled_diagram.png?800|}}
+
+BFS crawler s frontou na disku (''links.txt'' + ''index.txt''), dá sa prerušiť a pokračovať. Ukladá len recepty, ostatné stránky slúžia na hľadanie odkazov. Ďalej: ''extractor.py'' (HTML → ''recipes.tsv'') → ''indexer.py'' (TSV → ''search_index.json'') → vyhľadávanie. Podrobne v [[user:dominik.mojto:2a_konzultacia|Konzultácii 2a]].
+
+===== 6. Metadáta =====
+
+Každý request = jeden riadok v ''data/metadata.jsonl'':
+
+^ url ^ status ^ content_type ^ size_bytes ^ elapsed_ms ^ fetched_at ^ attempts ^ is_recipe ^ links_found ^ links_new ^
+| .../recipes/prawnandauberginemou_86910 | 200 | text/html | 264432 | 284 | 2026-10-26T09:56:39 | 1 | true | 62 | 0 |
+
+Ďalej ''final_url'' (po presmerovaní) a ''file''. Slúžia na štatistiku a kontrolu chýb (403/429 = blokovanie).
+
+===== 7. Hlavičky, timeouty, sleepy =====
+
+^ nastavenie ^ hodnota ^ dôvod ^
+| User-Agent | ''Mozilla/5.0 (VI school project crawler; FIIT STU)'' | identifikácia ako školský projekt |
+| timeout | 20 s | priemerná odozva 800 ms, crawler nezamrzne |
+| sleep | náhodne 0,5–1 s | max. ~1–2 requesty/s, server nevracal 429 |
+| retry | 3 pokusy (5 s, 10 s / ''Retry-After''), iba 429, 5xx, sieť | 404/403 nemá zmysel opakovať |
+| kódovanie | UTF-8, ak chýba charset | BBC neposiela charset, inak ''Â½'' namiesto ''½'' |
+| robots.txt | preskakuje ''/food/favourites'', ''*/shopping-list'' | Disallow pre ''User-agent: *'' |
+
+===== 8. Extrakcia URL =====
+
+<code python>
+RE_FOOD = re.compile(r'href="(?:https?://www\.bbc\.co\.uk)?(/food(?:/[a-z0-9_\-]+)*)/?(?:#[^"]*)?"')
+RE_RECIPE = re.compile(r'^/food/recipes/[a-z0-9_\-]+_\d+$')
+
+for link in RE_FOOD.findall(html):
+    if link not in seen and not RE_DISALLOWED.match(link):
+        seen.add(link)
+        links.append(link)
+</code>
+
+===== 9. Extrakcia entít =====
+
+Údaje sa extrahujú regexmi z viditeľného HTML stránky (nadpis, popis, autor, porcie, hodnotenie, ingrediencie, postup, diéty, tipy):
+
+<code python>
+RE_NAME = re.compile(r'<h1[^>]*id="main-heading"[^>]*>(.*?)</h1>', re.S)
+RE_DESC = re.compile(r'<p[^>]*data-testid="recipe-description"[^>]*>(.*?)</p>', re.S)
+RE_AUTHOR = re.compile(r'<p>By <a href="/food/chefs/[a-z0-9_\-]+"[^>]*>(.*?)</a>')
+RE_YIELD = re.compile(r'<dt>Serve</dt><dd>(.*?)</dd>')
+RE_RATING = re.compile(r'An average of (?:<!-- -->)?([\d.]+)(?:<!-- -->)? out of 5 stars from (?:<!-- -->)?([1-9]\d*)')
+RE_INGREDIENTS_BLOCK = re.compile(r'data-testid="recipe-ingredients"(.*?)data-testid="recipe-method"', re.S)
+RE_METHOD_BLOCK = re.compile(r'data-testid="recipe-method".*?<ol[^>]*>(.*?)</ol>', re.S)
+RE_LI = re.compile(r'<li[^>]*>(.*?)</li>', re.S)
+RE_DIET = re.compile(r'href="/food/diets/([a-z0-9_\-]+)"')
+</code>
+
+Ingrediencie a kroky postupu: najprv regex vyberie blok (''recipe-ingredients'', ''recipe-method''), potom ''RE_LI'' jednotlivé položky a z nich sa odstránia HTML tagy. Údaje, ktoré na stránke nie sú zobrazené (category, cuisine, keywords, dátumy, čas vo formáte ''PT30M''), sa berú regexmi zo štruktúrovaných dát schema.org v ''<script type="application/ld+json">'':
+
+<code python>
+JS = r'"((?:[^"\\]|\\.)*)"'
+RE_CUISINE = re.compile(r'"recipeCuisine":' + JS)
+RE_KEYWORDS = re.compile(r'"keywords":' + JS)
+</code>
+
+Výstup: ''data/recipes.tsv'' (oddeľovač tabulátor), jeden riadok = jeden recept, zoznamy spojené cez '' | ''.
+
+===== 10. Indexer =====
+
+  * **Dokument** = recept; polia name (váha 3), keywords, description, ingredients, instructions, category, cuisine, diets, author.
+  * **Tokenizácia** (dokumenty aj dopyty): bez diakritiky, lowercase, ''without X'' / ''X-free'' → ''X_free'', bez stopwords (188), jednotiek a čísel mimo názvu, množné → jednotné číslo.
+  * **Index**: ''term → [[doc_id, tf], ...]'' + dĺžky dokumentov; vytvára sa **raz** (~14 s) do ''search_index.json'' a pri vyhľadávaní sa len načíta.
+  * 10 068 dokumentov, 13 595 termov, 1,3 mil. postingov, 12,7 MB.
+
+===== 11. Metódy idf =====
+
+^ metóda ^ vzorec ^
+| klasické | <nowiki>log(N / df)</nowiki> |
+| probabilistické (Robertson–Spärck Jones) | <nowiki>max(0, log((N − df + 0.5) / (df + 0.5)))</nowiki> |
+
+Skóre: ''score(d, q) = Σ tf(t, d) / doc_len(d) × idf(t)''. Probabilistické idf dáva termom vo viac ako polovici dokumentov 0.
+
+===== 12. Porovnanie idf =====
+
+^ dopyt ^ idf častých termov (classic / prob) ^ spoločných v top 10 ^
+| chicken curry | chicken 1,70 / 1,49 | 10 |
+| garlic butter prawns | garlic 0,81 / 0,22 | 7 |
+| salt and pepper chicken wings | salt 0,29 / 0, pepper 0,59 / 0 | 9 |
+| chocolate cake without eggs | egg_free 0,58 / 0 | 10 |
+
+"garlic butter prawns", top 5:
+
+^ # ^ classic ^ prob ^
+| 1 | Prawns with garlic butter | Prawns with garlic butter |
+| 2 | Spanish garlic prawns | Zesty chilli tiger prawns |
+| 3 | Zesty chilli tiger prawns | Miso prawns with coriander |
+| 4 | Miso prawns with coriander | Spanish garlic prawns |
+| 5 | Sautéed giant prawns with garlic and chilli | Chargrilled sweet and sour prawns |
+
+Metódy sa líšia len pri častých termoch. Probabilistické správne ignoruje šum (''salt'', ''pepper''), ale potlačí aj dôležitý ''garlic''. Negáciu ("without eggs") nezvládne ani jedna – riešením je filter.
+
+===== 13. Štatistika =====
+
+^ ^ ^
+| navštívených stránok | 48 246 |
+| HTTP 200 / 404 / 500 | 47 294 / 91 / 4 |
+| receptov (relevantné) | 10 068 (~21 % stránok) |
+| veľkosť HTML receptov | 3,3 GB |
+| pokrytie voči sitemap.xml | 10 068 / 10 069 |
+| recipes.tsv / search_index.json | 28 MB / 12,7 MB |
+
+===== 14. Kód =====
+
+**TODO: priložiť ZIP** – ''main.py'', ''config.py'', ''crawler.py'', ''extractor.py'', ''indexer.py'', ''stats.py'', ''test_indexer.py'', ''resources/''.

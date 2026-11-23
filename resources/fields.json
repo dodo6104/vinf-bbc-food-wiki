@@ -1,0 +1,11 @@
+{
+    "name":         {"weight": 3, "keep_numbers": true},
+    "keywords":     {"weight": 1, "keep_numbers": true},
+    "description":  {"weight": 1, "keep_numbers": false},
+    "ingredients":  {"weight": 1, "keep_numbers": false},
+    "instructions": {"weight": 1, "keep_numbers": false},
+    "category":     {"weight": 1, "keep_numbers": false},
+    "cuisine":      {"weight": 1, "keep_numbers": false},
+    "diets":        {"weight": 1, "keep_numbers": false},
+    "author":       {"weight": 1, "keep_numbers": false}
+}
