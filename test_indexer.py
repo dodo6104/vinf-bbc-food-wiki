@@ -63,7 +63,7 @@ class TestOther(unittest.TestCase):
 
     def test_idf_smooth(self):
         self.assertAlmostEqual(idf_smooth(100, 10), math.log(11))
-        self.assertAlmostEqual(idf_smooth(100, 100), math.log(2))  # never 0
+        self.assertAlmostEqual(idf_smooth(100, 100), math.log(2))
         self.assertGreater(idf_smooth(100, 1), idf_smooth(100, 10))
         self.assertGreater(idf_smooth(100, 60), 0)
 

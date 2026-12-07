@@ -1,24 +1,26 @@
-"""Join keys for matching recipes with Wikipedia: name normalization and n-grams.
-
-Plain Python without Spark (used by join_wiki.py as UDFs, tested in test_wiki_regex.py).
-"""
 import re
 import unicodedata
 
-from indexer import singular  # the same singularization as the part-1 indexer
+from indexer import singular
 
 RE_POSSESSIVE = re.compile(r"['’]s\b")
 RE_NON_ALNUM = re.compile(r"[^a-z0-9]+")
 RE_PARENS = re.compile(r"\([^)]*\)")
 RE_CUISINE_SPLIT = re.compile(r"\s+and\s+|,")
 DROP_TOKENS = {"the", "a", "an"}
+CUT_WORDS = ("with", "for")
 
-# BBC cuisine labels that do not follow the "<X> cuisine" pattern on Wikipedia
 CUISINE_FIXES = {"east european": "eastern european"}
+
+INGREDIENT_FIXES = {
+    "cocoa": "cocoa bean",
+    "whipping cream": "cream",
+    "mince": None,
+    "pudding rice": None,
+}
 
 
 def normalize(text):
-    """'Hunter's Chickens (dish)' -> 'hunter chicken'."""
     if not text:
         return ""
     text = unicodedata.normalize("NFKD", text)
@@ -30,15 +32,11 @@ def normalize(text):
 
 
 def ngrams(text):
-    """Contiguous n-grams of the dish part of the name: (n-gram, length, ends_at_head).
-
-    Only the part before "with" is used - the rest are sides and ingredients
-    ("Sea bass fillet with ROSEMARY" must not become the dish Rosemary).
-    The head is the last word of that part - in English dish names it is the dish
-    type: "Squash and sweet potato QUESADILLA", "Thai basil fried RICE with chicken".
-    """
     tokens = normalize(text).split()
-    main = tokens[:tokens.index("with", 1)] if "with" in tokens[1:] else tokens
+    main = tokens
+    for word in CUT_WORDS:
+        if word in main[1:]:
+            main = main[:main.index(word, 1)]
     head = len(main) - 1
     return [
         (" ".join(main[i:j]), j - i, j - 1 == head)
@@ -47,8 +45,12 @@ def ngrams(text):
     ]
 
 
+def ingredient_key(ingredient_id):
+    key = normalize((ingredient_id or "").replace("_", " "))
+    return INGREDIENT_FIXES.get(key, key)
+
+
 def cuisine_keys(cuisine):
-    """'Thai and South-East Asian' -> ['thai cuisine', 'south east asian cuisine', 'southeast asian cuisine']."""
     keys = []
     for part in RE_CUISINE_SPLIT.split(cuisine or ""):
         part = normalize(part)

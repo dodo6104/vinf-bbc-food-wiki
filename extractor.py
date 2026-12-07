@@ -1,9 +1,3 @@
-"""REGEX extraction of recipes from the downloaded BBC Food HTML -> data/recipes.tsv.
-
-Visible HTML is used for what is shown on the page (name, author, ingredients, method, ...),
-the schema.org JSON-LD block only for fields that are not shown (category, cuisine, keywords,
-dates, ISO durations like PT30M).
-"""
 import os
 import re
 import csv
@@ -13,7 +7,7 @@ import html as htmlmod
 
 from config import RECIPES_DIR, RECIPES_TSV
 
-JS = r'"((?:[^"\\]|\\.)*)"'  # a JSON string value (with escaped quotes)
+JS = r'"((?:[^"\\]|\\.)*)"'
 
 RE_LD = re.compile(r'<script[^>]*type="application/ld\+json"[^>]*>(.*?)</script>', re.S)
 
@@ -49,8 +43,6 @@ RE_SPACE_PUNCT = re.compile(r'\s+([,.;:!?)])|(\()\s+')
 
 
 def fix_encoding(text):
-    """Fix HTML downloaded with a wrong encoding (Â½ -> ½, â€“ -> –).
-    If the text is already correct, encode('latin-1') fails and the original is returned."""
     try:
         return text.encode("latin-1").decode("utf-8")
     except (UnicodeEncodeError, UnicodeDecodeError):
@@ -65,7 +57,6 @@ def unjson(s):
 
 
 def clean(text):
-    """HTML fragment -> plain text (tags removed, entities decoded, spaces normalized)."""
     text = RE_INLINE_TAG.sub("", text)
     text = RE_TAG.sub(" ", text)
     text = htmlmod.unescape(text)
@@ -78,7 +69,6 @@ def first(regex, text, group=1):
 
 
 def html_list(regex, text):
-    """Find a block with `regex`, then return the cleaned text of every <li> in it."""
     m = regex.search(text)
     if not m:
         return []
@@ -90,7 +80,6 @@ def uniq(items):
 
 
 def extract(page_html):
-    """One recipe page -> dict with all extracted fields."""
     ld = " ".join(RE_LD.findall(page_html))
 
     rating = RE_RATING.search(page_html)
@@ -134,7 +123,6 @@ FIELDS = [
 
 
 def to_row(data):
-    # lists are joined with " | " into one TSV cell
     return [" | ".join(data[f]) if isinstance(data[f], list) else data[f] for f in FIELDS]
 
 

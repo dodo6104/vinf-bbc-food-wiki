@@ -17,8 +17,8 @@ Nadväzuje na [[user:dominik.mojto:1_odovzdanie|1. odovzdanie]]. Kód z 1. čast
 
 ^ krok ^ Spark job ^ vstup ^ výstup ^ čas ^
 | extrakcia receptov | ''spark/recipes_extract.py'' | 10 068 HTML (3,5 GB) | ''data/spark/recipes'' (Parquet, 15 MB) | 60 s |
-| spracovanie Wikipédie | ''spark/wiki_extract.py'' | EN dump, 27 GB bz2 | ''food_pages'' (18 MB), ''food_aliases'' (2 MB) | 42 min |
-| join | ''spark/join_wiki.py'' | oba výstupy | ''links'', ''recipes_enriched'' (19 MB) | 2,5 min |
+| spracovanie Wikipédie | ''spark/wiki_extract.py'' | EN dump, 27 GB bz2 | ''food_pages'' (20 MB), ''food_aliases'' (4 MB) | 44 min |
+| join | ''spark/join_wiki.py'' | oba výstupy | ''links'', ''recipes_enriched'' | 3 min |
 
 **Extrakcia receptov cez Spark:** každý HTML súbor je jeden záznam a na každý sa zavolá pôvodná funkcia ''extract()'' z ''extractor.py'' (rovnaké regexy ako v 1. časti). 10 068 malých súborov sa uloží do jedného Parquetu. Výstup je **zhodný s ''recipes.tsv'' z 1. časti** (porovnané pole po poli, 0 rozdielov).
 
@@ -31,7 +31,7 @@ recipes = spark.createDataFrame(spark.sparkContext.parallelize(paths, 64).map(to
 
 ===== 2. Wikipédia: dump a extrakcia (REGEX) =====
 
-**Dump:** [[https://dumps.wikimedia.org/enwiki/20261101/|enwiki-20261101-pages-articles-multistream.xml.bz2]] (27 GB, overené MD5). ''pages-articles'' obsahuje aktuálny wikitext článkov aj redirecty bez histórie a diskusií. Dump sa nerozbaľuje (~100 GB): bz2 je deliteľný, takže ho Spark číta priamo po 806 častiach paralelne.
+**Dump:** [[https://dumps.wikimedia.org/enwiki/20261101/|enwiki-20261101-pages-articles-multistream.xml.bz2]] (27 GB, overené MD5). ''pages-articles'' obsahuje aktuálny wikitext článkov aj redirecty bez histórie a diskusií. Dump sa nerozbaľuje (~100 GB): bz2 je deliteľný, takže ho Spark číta priamo po 806 častiach paralelne (''split.maxsize'' 32 MB: časť sa rozbalí na ~120 MB, štyri úlohy naraz sa zmestia do 2 GB pamäte executora).
 
 **Čítanie po stránkach** (rovnaký princíp ako ''StreamXmlRecordReader begin=page end=/page''): Hadoop ''TextInputFormat'' s oddeľovačom ''</page>'', 1 záznam = 1 stránka.
 
@@ -42,16 +42,24 @@ raw = sc.newAPIHadoopFile(dump_path, "org.apache.hadoop.mapreduce.lib.input.Text
 parsed = raw.mapPartitions(parse_partition).persist(StorageLevel.MEMORY_AND_DISK)
 </code>
 
-**Regexy** (''spark/wiki_regex.py''): z každej stránky ''<title>'', ''<ns>'' (len články, ns=0), ''<redirect title>'' a ''<text>''. Článok je o jedle, ak má ''{{Infobox food}}'' alebo jedlovú kategóriu:
+**Regexy** (''spark/wiki_regex.py''): z každej stránky ''<title>'', ''<ns>'' (len články, ns=0), ''<redirect title>'' a ''<text>''. Článok je o jedle, ak spĺňa aspoň jednu z troch stôp (stĺpec ''food_signal''):
+  - **infobox:** ''{{Infobox food}}'',
+  - **kategória** s jedlovým slovom – jedlá (dishes, soups, cakes…), suroviny (herbs, spices, vegetables, fruits, dairy products, edible…) a nápoje (drinks, beverages, cocktails…),
+  - **prvá veta** článku je definícia jedla: „//Bock **is a** strong German **beer**//“, „//Vodka is a clear distilled alcoholic **beverage**//“ – jedlové slovo musí byť hlavné podstatné meno vety (nie „food //writer//“, „tea //ceremony//“) a v definícii nesmie byť mesto, firma, pivovar, mytológia…
 
 <code python>
 RE_INFOBOX_FOOD = re.compile(r"\{\{\s*Infobox[ _](?:prepared[ _])?food\b", re.I)
 RE_CATEGORY = re.compile(r"\[\[\s*Category\s*:\s*([^\]|]+?)\s*(?:\|[^\]]*)?\]\]", re.I)
-RE_FOOD_CATEGORY = re.compile(r"\b(dishes|cuisine|foods|desserts|cakes|breads|pastries|soups|stews|sauces|"
-                              r"condiments|salads|sandwiches|cheeses|sausages|confectionery|...)\b", re.I)
+RE_FOOD_CATEGORY = re.compile(r"\b(dishes|cuisine|foods|desserts|cakes|breads|pastries|soups|stews|sauces|...|"
+                              r"herbs|spices|vegetables|(?<!referring to )fruits?(?! (?:flies|bats|trees|...|of the))|"
+                              r"dairy products|drinks|beverages|cocktails|edible(?! (?:plants|oil chemistry))|(?-i:nuts)|...)\b", re.I)
+RE_DEFINITION = re.compile(r"^[^.]{0,200}?\b(?:is|are|was)\s+(?:a|an|the|one of the)\b[^.;:()]{0,60}?\b(?:" + FOOD_NOUNS + r")s?\b"
+                           r"(?=\s*(?:[,.;(]|$|made|produced|consisting|that|which|with|from|of|in|...))", re.I)
 RE_LINK = re.compile(r"\[\[(?:[^\]|]*\|)?([^\]|]*)\]\]")        # [[Olive oil|oil]] -> oil
 RE_REF = re.compile(r"<ref\b[^>/]*/>|<ref\b[^>]*>.*?</ref>", re.S | re.I)
 </code>
+
+**Prečo tri stopy:** suroviny (Parsley, Turmeric, Milk, Black pepper…) majú tabuľku rastliny (''Speciesbox''), nie ''Infobox food'', a kategórie ako //Herbs//, //Spices//, //Leaf vegetables//, //Dairy products//. S pôvodným zoznamom slov **52 % použití ingrediencií z BBC nemalo wiki článok** (64 123 zo 122 416 – black_pepper 4 504×, salt 2 495×, lemon 1 929×…). Pravidlá sme ladili na prvých 20 910 článkoch dumpu (''pages-articles1''): prvá verzia prvej vety mala presnosť ~50 % („Ghost //is a// spirit“, „Ballpoint pen … //paste//“), po sprísnení ~90 %; v kategóriách chytalo „NUTS 2 statistical regions“ (regióny EÚ) a „Fruit of the Holy Spirit“ – opravené.
 
 Infobox sa vyberie podľa párových ''{{ }}'' (počítajú sa vnorené šablóny) a polia sa delia podľa ''|'' mimo vnorených ''[[ ]]'' a ''{{ }}''. Funguje to pri jednom poli na riadok aj pri všetkých poliach na jednom riadku. Hodnoty sa vyčistia od odkazov, šablón, referencií a HTML a rozdelia na zoznam. Názvy a krajiny sa **nedelia podľa „and“** („Central and Eastern Europe“, „Bacon, lettuce and tomato“).
 
@@ -70,8 +78,8 @@ Ukážka – článok [[https://en.wikipedia.org/wiki/Gazpacho|Gazpacho]]:
 ^ Wikipédia (celý dump) ^ počet ^
 | článkov | 7 259 919 |
 | redirectov | 12 097 295 |
-| **jedlových článkov** | **17 144** (7 470 s Infobox food) |
-| aliasov | 70 182 (16 471 názvov, 5 314 alternate_name, 48 397 redirectov) |
+| **jedlových článkov** | **24 509** (7 470 infobox, 15 917 kategória, 1 122 prvá veta) – pred rozšírením 17 144 |
+| aliasov | 104 242 (24 509 názvov, 3 429 alternate_name, 76 304 redirectov) |
 
 ===== 3. Join recepty ↔ Wikipédia =====
 
@@ -80,29 +88,77 @@ Ukážka – článok [[https://en.wikipedia.org/wiki/Gazpacho|Gazpacho]]:
 **Ako:** tri equi-joiny (DataFrame ''join'') na normalizovanom názve: malé písmená, bez diakritiky a interpunkcie, jednotné číslo (rovnaká funkcia ''singular()'' ako v indexeri z 1. časti).
 
 ^ join ^ kľúč receptu ^ = ^ kľúč wiki ^ príklad ^
-| **jedlo** | n-gramy názvu receptu (časť pred „with“) | = | alias článku | Slow cooker **chicken chasseur** → Chicken chasseur |
+| **jedlo** | n-gramy názvu receptu končiace hlavným slovom | = | názov / redirect článku | Slow cooker **chicken chasseur** → Chicken chasseur |
 | **kuchyňa** | BBC ''cuisine'' + „cuisine“ | = | alias článku | French → French cuisine |
 | **ingrediencia** | BBC ''ingredient_id'' | = | názov/redirect článku | ''double_cream'' → Cream |
 
-Pri jedle sa z kandidátov vyberie n-gram, ktorý **končí hlavným slovom** (posledné slovo pred „with“ = typ jedla), potom najdlhší: „Squash and sweet potato **quesadilla**“ → Quesadilla, nie Sweet potato. Odfiltrované sú jednoslovné ''alternate_name'' (zvyšky zoznamov) a aliasy so zátvorkou, ktorá nie je o jedle („Orange (character)“, „Mint (candy)“).
+Pri jedle sa berie len časť názvu pred „with“ / „for“ a len n-gramy, ktoré **končia hlavným slovom** (posledné slovo = typ jedla), z nich najdlhší: „Squash and sweet potato **quesadilla**“ → Quesadilla, nie Sweet potato; „Chicken chasseur for a crowd“ → Chicken chasseur. Odfiltrované sú aliasy so zátvorkou, ktorá nie je o jedle („Orange (character)“, „Mint (candy)“).
 
 <code python>
+dish_candidates = (name_grams.filter("ends_at_head")
+    .join(aliases.filter(~F.col("is_cuisine") & (F.col("alias_source") != "alternate_name")), "key"))
+    .filter(F.col("is_dish_page") | ~F.col("key").rlike(DISH_HEAD)))   # „salmon salad“ musí viesť na jedlo
 best = Window.partitionBy("recipe_id").orderBy(
-    F.desc("ends_at_head"), F.desc("n"), F.desc("has_infobox"), SOURCE_RANK, "page_id")
-dish = name_grams.join(aliases, "key").withColumn("rank", F.row_number().over(best)).filter("rank = 1")
+    F.desc("n"), F.desc("has_infobox"), "disambiguated", F.desc("verbatim"), SOURCE_RANK, "page_id")
+dish = dish_candidates.withColumn("rank", F.row_number().over(best)).filter("rank = 1")
 </code>
+
+Výber víťaza: najdlhšia zhoda → článok s infoboxom → článok **bez zátvorky** v názve (//Squash (drink)// je vedľajší význam slova „squash“, prednosť má //Cucurbita//) → názov článku doslova v názve receptu → title pred redirectom → ''page_id''. Kľúč končiaci slovom jedla (//salad, cake, pie, soup, sauce…//) smie viesť len na článok, ktorý je jedlo alebo nápoj (infobox, jedlová kategória alebo prvá veta) – inak „Salmon **salad**“ cez redirect skončí pri hube //Guepinia// a „Rocket **salad**“ pri rastline //Eruca sativa//.
+
+**Spojenie do jednej tabuľky – full outer join:** výsledky joinov sa pripoja k receptom podľa ''recipe_id''. Jedlo sa pripája **full outer joinom**, takže sa zachovajú obe strany: recepty bez jedla z Wikipédie (wiki stĺpce sú ''null'') aj jedlá z Wikipédie bez receptu (BBC stĺpce sú ''null''). Kuchyňa a ingrediencie sa pripájajú **left outer joinom** (patria len k receptom). Stĺpec ''doc_type'' rozlišuje ''recipe'' / ''wiki''.
+
+<code python>
+wiki_dishes = pages.join(dish_aliases, "page_id", "left_outer")          # všetkých 24 509 jedál z Wikipédie
+dish_attrs = wiki_dishes.join(dish_links, "dish_page_id", "left_outer")  # jedlo + recepty, ktoré naň vedú
+enriched = (recipes
+    .join(dish_attrs, "recipe_id", "full_outer")
+    .join(cuisine_attrs, "recipe_id", "left_outer")
+    .join(ingredient_attrs, "recipe_id", "left_outer")
+    .withColumn("doc_type", F.when(F.col("file").isNotNull(), "recipe").otherwise("wiki")))
+</code>
+
+^ výsledok full outer joinu ^ riadkov ^
+| recept + jedlo z Wikipédie | 8 788 |
+| recept bez jedla z Wikipédie | 1 280 |
+| jedlo z Wikipédie bez receptu | 22 917 |
+| **spolu** | **32 985** |
 
 ==== Štatistika joinu ====
 
-^ join ^ receptov s prepojením ^ unikátnych wiki stránok ^
-| jedlo | 9 125 z 10 068 (91 %) | 1 571 |
-| – z toho konkrétne jedlo (2+ slová) | 3 831 | 1 081 |
-| – z toho všeobecný typ (1 slovo: Salad, Tart…) | 5 294 | 490 |
-| kuchyňa | 5 298 z 5 356 receptov s kuchyňou | 22 |
-| ingrediencie | 9 905 | 522 |
-| **spolu** | **10 028 (99,6 %)** | **1 764** |
+^ join ^ receptov s prepojením ^ unikátnych wiki stránok ^ pred rozšírením jedál ^
+| jedlo | 8 788 z 10 068 (87,3 %) | 1 592 | 8 150 (81 %) / 1 414 |
+| – z toho konkrétne jedlo (2+ slová) | 3 597 | 1 082 | 3 394 / 986 |
+| – z toho všeobecný typ (1 slovo: Salad, Tart, Chicken as food…) | 5 191 | 682 | 4 756 / 582 |
+| kuchyňa | 5 298 z 5 356 receptov s kuchyňou | 22 | bez zmeny |
+| ingrediencie | 10 051 (98 262 prepojení, priemerne 9,7 rôznych na recept) | 730 | 9 904 (58 251) / 519 |
+| **spolu** | **10 066 (99,98 %)** | **1 957** | 10 020 / 1 648 |
 
-**Presnosť** (ručne na náhodnej vzorke): konkrétne jedlá 36/40 (~90 %), všeobecné typy 24/30 (~80 %). Chyby: napr. „Five-spice chicken“ → Five-spice powder, „Kale crisps“ → Crisp (dessert).
+Najčastejšie ingrediencie po rozšírení: Black pepper 4 945, Garlic 4 311, Butter 3 751, Olive oil 3 652, Flour 2 879, Onion 2 697, Lemon 2 538, Salt 2 495 – black pepper, lemon a salt predtým nemali článok vôbec.
+
+==== Ručná kontrola správnosti ====
+
+Náhodná vzorka 25 konkrétnych + 25 všeobecných prepojení, každé posúdené ručne (správne / čiastočne / zle). Prvá verzia joinu vyšla zle, chyby sme rozobrali a opravili a vzorku zopakovali (nová náhodná vzorka):
+
+^ verzia ^ konkrétne jedlá ^ všeobecné typy ^ receptov s jedlom ^
+| 1. verzia (najdlhšia zhoda, aj alternate_name) | 14/25 správne, 5 čiastočne, 6 zle | 17/25, 3, 5 | 9 125 |
+| 2. verzia (len hlavné slovo, bez alternate_name) | **23/25** správne, 1 čiastočne, 1 zle | **21/25**, 4, 0 | 8 138 |
+| 3. verzia (+ deterministický výber aliasu, presná zhoda názvu) | 41 receptov zmenilo jedlo, všetkých 41 ručne skontrolovaných: 39 lepšie, 2 čiastočne, 0 horšie | | 8 150 |
+| **finálna** (+ rozšírené jedlá: suroviny, nápoje, prvá veta) | 132 receptov zmenilo jedlo, všetky skontrolované: ~122 lepšie, ~6 čiastočne, 4 horšie; 638 nových prepojení, vzorka 50: 12 konkrétne jedlo správne, 35 všeobecné (jedlo pomenované surovinou, napr. „Creamy garlic chicken“ → Chicken as food), 3 zle | | 8 788 |
+
+Najväčšie zlepšenia z rozšírenia: „Classic **margarita**“ predtým → //Sweet potato//, teraz → //Margarita// (7 receptov); „Grilled **tuna**“ predtým → kaktus //Opuntia// (v Mexiku „tuna“ = jeho plod), teraz → //Tuna// (11); „cottage pie“ → //Shepherd's pie// (18), „apple crumble“ → //Apple crisp// (14), „white sauce“ → //Béchamel sauce//, „kale crisps“ → //Potato chips// namiesto //Crisp (dessert)//.
+
+^ chyba v 1. verzii ^ príklad ^ oprava ^
+| zhoda mimo hlavného slova | „Braised chicken wings and seared **scallops**“ → Buffalo wing; „Quick sausage **bolognese**“ → Sausage | len n-gramy končiace hlavným slovom |
+| cudzie jedlo cez anglický alternatívny názov | „Thai beef salad“ → Salată de boeuf (RO), „Plum pudding cake“ → Pudingový koláč (SK) | ''alternate_name'' sa na join nepoužíva |
+| obrázok vlajky v krajine | ''[[File:Flag of Romania.svg|25px...]]'' | regex odstráni ''[[File:...]]'' (9 stránok) |
+| „for a crowd“ ako hlavné slovo | „Chicken chasseur for a crowd“ bez jedla | rez aj pri „for“ |
+| zlý redirect pri ingrediencii | ''cocoa'' → Hot chocolate (285 receptov), ''whipping_cream'' → Whipped cream, ''mince'' → Mince and tatties | ručná tabuľka ''INGREDIENT_FIXES'' (cocoa → Cocoa bean) |
+| náhodný výsledok pri duplicitách | ''dropDuplicates'' nechal pri rovnakom mene náhodne redirect alebo alternate_name → iný počet pri každom behu (8 138 / 8 147) | Window s poradím title > redirect > alternate_name, dva behy dávajú rovnaký výsledok |
+| dve stránky s rovnakým kľúčom | „Pigs in blankets“ (UK) vs. „Pigs in a blanket“ (US), „Macaroni cheese“ → Cheese | pri zhode vyhrá článok s infoboxom, potom názov článku presne v názve receptu |
+| nový nápoj prebil zeleninu | „Roast butternut **squash**“ → //Squash (drink)// (19 receptov) | článok so zátvorkou (vedľajší význam) prehrá s článkom bez nej |
+| meno jedla vedie na organizmus | „Salmon **salad**“ → huba //Guepinia// (3), „rocket salad“ → //Eruca sativa// (2) | kľúč končiaci slovom jedla (salad, cake, pie…) len na článok o jedle/nápoji |
+
+Zostávajúce chyby: „Caramelised onion, goats' cheese and Parma **ham pizza**“ → Hawaiian pizza (redirect „ham pizza“), „Chipotle peppers in adobo sauce“ → Adobo (španielska marináda), „White wine cup“ → //Wine glass//, „Baked plums“ → //Plum Brandy//, „Veggie chilli tortilla baskets“ → //Basket cheese//, „Hot hot bananas“ → //Blue Banana// (kategória „Metaphors referring to fruit“ – regex opravený, prejaví sa pri ďalšom behu).
 
 ==== Ukážky ====
 
@@ -123,10 +179,28 @@ dish = name_grams.join(aliases, "key").withColumn("rank", F.row_number().over(be
 | jedlové kategórie | ''[[Category:...]]'' | „Vegan cuisine“, „Tomato dishes“, „Italian soups“ |
 | abstrakt | prvý odstavec článku | krátky popis jedla vo výsledkoch |
 
-Tieto polia sú v ''recipes_enriched'' (recept + atribúty jeho jedla, kuchyne a ingrediencií) a budú vstupom pre PyLucene index v Konzultácii 4.
+==== Čo Wikipédia receptom pridá ====
+
+''eval_wiki.py'': koľko receptov dostane daný atribút a pri koľkých je to **nová informácia**, ktorú stránka BBC nemá.
+
+^ atribút ^ receptov ^ nová informácia ^ poznámka ^
+| pripojené jedlo | 8 788 (87,3 %) | – | 3 597 konkrétnych, 5 191 všeobecných |
+| krajina / región pôvodu | 3 891 (38,6 %) | 1 435 (14,3 %) | nové = BBC nemá pri recepte kuchyňu vôbec |
+| hlavné ingrediencie jedla | 5 562 (55,2 %) | 5 562 | typické zloženie jedla, BBC má len zoznam tohto receptu |
+| alternatívne názvy | 3 597 (35,7 %) | väčšina | len pri konkrétnych jedlách, pri všeobecných sú to varianty („curry of bengali“) – šum |
+| jedlové kategórie | 8 455 (84,0 %) | 8 455 | „Vegan cuisine“, „Tomato dishes“, „Italian soups“ |
+| chod (course) | 2 472 (24,6 %) | 40 (0,4 %) | BBC má kategóriu takmer vždy – Wikipédia nič nepridá |
+| abstrakt jedla | 8 764 (87,0 %) | 8 764 | popis jedla, nie receptu |
+| článok o kuchyni | 5 298 (52,6 %) | – | len prepojenie existujúcej BBC kuchyne |
+| články ingrediencií | 10 051 (99,8 %) | – | priemerne 9,7 rôznych na recept (pred rozšírením 5,8) |
+| **žiadne dáta z Wikipédie** | **2 (0,02 %)** | | pred rozšírením 48 |
+
+Najčastejšie krajiny pôvodu: Italy 698, United States 404, France 368, England 240, United Kingdom 224, Mexico 97, China 92. Šum: „Worldwide“ (109), „Ancient Greece“ (91, cheesecake), „Europe“ (74), celá veta „The earliest record of noodles was discovered in northwestern China“ (36, článok Noodle) – pri indexovaní sa vágne a dlhé hodnoty vynechajú a krajina sa porovnáva presne („Greece“ ≠ „Ancient Greece“).
+
+Tieto polia sú v ''recipes_enriched'' (recept + atribúty jeho jedla, kuchyne a ingrediencií, a navyše jedlá z Wikipédie bez receptu) a sú vstupom pre PyLucene index ([[user:dominik.mojto:Konzultácia_4|Konzultácia 4]]), kde je zmerané aj to, či zlepšujú vyhľadávanie.
 
 ===== 5. Unit testy =====
 
-''test_wiki_regex.py'' – 26 testov na **25 reálnych stránkach** z dumpu (''tests/wiki_pages/'': 20 jedál s infoboxom, 2 len cez kategóriu, redirect, nejedlový článok, stránka mimo článkov) + normalizácia a n-gramy pre join. Spolu s ''test_indexer.py'' 40 testov, všetky prechádzajú (''python -m unittest'').
+''test_wiki_regex.py'' – 33 testov na **25 reálnych stránkach** z dumpu (''tests/wiki_pages/'': 20 jedál s infoboxom, 2 len cez kategóriu, redirect, nejedlový článok, stránka mimo článkov) + kategórie surovín a nápojov, kategórie, ktoré jedlo nie sú (NUTS regióny, Fruit flies, Edible plants…), prvá veta (Bock, Vodka, Aspartame áno; food writer, pottery, brewery, mythology nie) + normalizácia, n-gramy a kľúče ingrediencií pre join. Spolu s ''test_indexer.py'' 47 testov, všetky prechádzajú (''python -m unittest'').
 
 **Zmena v indexeri z 1. časti:** probabilistické idf nie je povolené ako jedna z dvoch metód, preto pribudlo vyhladené idf ''log(1 + N/df)'' (striktne kladné, ''python main.py compare'' porovnáva classic vs. smooth).

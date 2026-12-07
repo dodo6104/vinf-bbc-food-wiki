@@ -1,7 +1,3 @@
-"""Tests of the PyLucene search (needs PyLucene and a built index -> run in the app container):
-
-    docker compose run --rm app python -m unittest test_lucene
-"""
 import unittest
 
 from lucene_search import LuceneSearcher
@@ -30,13 +26,17 @@ class TestLuceneSearch(unittest.TestCase):
         self.assertEqual(len(filters), 2)
 
     def test_alias_from_wikipedia(self):
-        # "poulet chasseur" is only a Wikipedia alias of Chicken chasseur
         self.assertIn("Chicken chasseur", self.names("poulet chasseur", 3))
         self.assertIn("Hunter's chicken", self.names("poulet chasseur", 5))
 
     def test_phrase(self):
         res = self.s.search('"chicken chasseur"', 10)
         self.assertTrue(all("chasseur" in r["name"].lower() or r["dish"] == "Chicken chasseur" for r in res["results"]))
+
+    def test_phrase_bonus(self):
+        self.assertEqual(self.names("butter chicken", 1), ["Butter chicken"])
+        self.assertTrue(all("chocolate orange" in n.lower() for n in self.names("chocolate orange", 5)))
+        self.assertIn('"butter chicken"~2', self.s.search("butter chicken", 1)["lucene"])
 
     def test_fuzzy(self):
         self.assertTrue(any("chicken curry" in n.lower() for n in self.names("chiken~ currry~")))

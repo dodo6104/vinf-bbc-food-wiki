@@ -55,6 +55,15 @@ docker compose run --rm app python main.py lsearch --like-dish "chicken chasseur
 docker compose run --rm app python main.py compare-indexes
 ```
 
+Evaluation of the Wikipedia enrichment:
+
+```
+docker compose run --rm app python eval_wiki.py              # coverage: what Wikipedia adds to the recipes
+docker compose run --rm app python eval_search.py            # the same queries with / without Wikipedia fields
+docker compose run --rm app python eval_search.py --score    # precision@5 from tests/search_judgments.json
+docker compose run --rm app python eval_external.py          # P@5 / P@10: our index vs. BBC Food search vs. Google site: and whole web (tests/external_results.json)
+```
+
 ## Tests
 
 ```

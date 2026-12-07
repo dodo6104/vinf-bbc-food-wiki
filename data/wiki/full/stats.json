@@ -3,13 +3,18 @@
   "partitions": 806,
   "articles": 7259919,
   "redirects": 12097295,
-  "food_pages": 17144,
+  "food_pages": 24509,
   "food_pages_with_infobox": 7470,
-  "aliases": 70182,
-  "aliases_by_source": {
-    "redirect": 48397,
-    "alternate_name": 5314,
-    "title": 16471
+  "food_pages_by_signal": {
+    "category": 15917,
+    "definition": 1122,
+    "infobox": 7470
   },
-  "seconds": 2513.1
+  "aliases": 104242,
+  "aliases_by_source": {
+    "redirect": 76304,
+    "alternate_name": 3429,
+    "title": 24509
+  },
+  "seconds": 2611.7
 }

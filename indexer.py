@@ -1,8 +1,3 @@
-"""Own inverted index (part 1): term -> [[doc_id, tf], ...] + document lengths.
-
-Built once from data/recipes.tsv into data/search_index.json and only loaded for searching.
-Score: sum over query terms of tf(t, d) / doc_len(d) * idf(t), with three idf variants.
-"""
 import re
 import csv
 import json
@@ -42,7 +37,6 @@ def strip_accents(text):
 
 
 def singular(word):
-    """Simple English plural -> singular (berries -> berry, tomatoes -> tomato, eggs -> egg)."""
     if len(word) <= 3 or not word.isalpha():
         return word
     if word.endswith("ies") and len(word) > 4:
@@ -63,8 +57,6 @@ def join_free(m):
 
 
 def tokenize(text, keep_numbers=True):
-    """Text -> terms: no accents, lowercase, "without X" / "X-free" -> x_free,
-    no stopwords and units, singular forms."""
     text = strip_accents(text).lower().replace("’", "'").replace("‘", "'")
     text = RE_WITHOUT.sub(r"\1 free", text.replace("_", " "))
     text = RE_FREE.sub(join_free, text)
@@ -85,7 +77,6 @@ def tokenize(text, keep_numbers=True):
 
 
 def document_tokens(row):
-    # a field with weight w is repeated w times (name has weight 3)
     tokens = []
     for field, (weight, keep_numbers) in FIELDS.items():
         tokens += tokenize(row.get(field, ""), keep_numbers) * weight
@@ -93,7 +84,6 @@ def document_tokens(row):
 
 
 def minutes(duration):
-    """ISO 8601 duration PT1H30M -> 90 (None if missing)."""
     m = RE_DURATION.match(duration or "")
     if not m or not any(m.groups()):
         return None
@@ -145,13 +135,10 @@ def idf_classic(N, df):
 
 
 def idf_prob(N, df):
-    # probabilistic (Robertson-Sparck Jones) idf, 0 for terms in more than half of the documents
     return max(0.0, math.log((N - df + 0.5) / (df + 0.5)))
 
 
 def idf_smooth(N, df):
-    # smoothed idf: strictly positive, so even a term in every document keeps a small weight
-    # (replaces probabilistic idf, which is not allowed as one of the two required methods)
     return math.log(1 + N / df)
 
 
@@ -159,7 +146,6 @@ IDF = {"classic": idf_classic, "prob": idf_prob, "smooth": idf_smooth}
 
 
 def search(data, query, method="classic", top=10, max_time=None, serves=None):
-    """Ranked search -> [(score, doc_id), ...]; optional filters on total time and servings."""
     N, index, doc_len, docs = data["N"], data["index"], data["doc_len"], data["docs"]
     idf = IDF[method]
 
@@ -202,7 +188,6 @@ COMPARE_QUERIES = [
 
 
 def compare(data, queries=COMPARE_QUERIES, top=10, methods=("classic", "smooth")):
-    """Print idf of every query term and the top results of two idf methods side by side."""
     N, index = data["N"], data["index"]
     a_name, b_name = methods
     a_idf, b_idf = IDF[a_name], IDF[b_name]

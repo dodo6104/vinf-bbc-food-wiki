@@ -1,12 +1,3 @@
-# Spark cluster: 1 master + 2 workers (standalone mode)
-#   docker compose up -d          -> start the cluster, UI at http://localhost:8080
-#   docker compose down           -> stop the cluster
-# Jobs are started with spark/run.sh (spark-submit inside the master container).
-#
-# All containers see the same folders:
-#   /app   = this project (code + outputs in data/)
-#   /data  = large data outside the project (wiki dump), path in .env -> VINF_DATA
-
 x-spark: &spark
   image: spark:4.0.1-python3
   volumes:
@@ -21,8 +12,8 @@ services:
     hostname: spark-master
     command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
     ports:
-      - "8080:8080"   # cluster UI
-      - "4040:4040"   # UI of the running job
+      - "8080:8080"
+      - "4040:4040"
       - "7077:7077"
 
   spark-worker-1:
@@ -45,9 +36,6 @@ services:
       SPARK_WORKER_MEMORY: "3g"
     depends_on: [spark-master]
 
-  # application with PyLucene (index + search); not started by "up", only by "run":
-  #   docker compose run --rm app python main.py lindex
-  #   docker compose run --rm app python main.py lsearch "poulet chasseur"
   app:
     build: .
     image: vinf-app

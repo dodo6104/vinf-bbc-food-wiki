@@ -1,0 +1,224 @@
+{
+  "per_query": {
+    "P@5": {
+      "our index": {
+        "slow cooker poulet chasseur": 0.5,
+        "French chicken dishes with mushrooms and wine without cream": 0.4,
+        "vegan Spanish cold soup": 0.8,
+        "dairy-free Scottish soup": 0.6,
+        "gluten-free Italian dessert": 0.6,
+        "vegetarian Greek dessert": 1.0,
+        "makhani chicken rated above 4": 0.8,
+        "vegetarian melanzane alla parmigiana": 0.8,
+        "vegetarian Japanese noodle dishes": 1.0,
+        "Indian vegetarian curry with chickpeas without coconut": 1.0
+      },
+      "our index, BBC fields only": {
+        "slow cooker poulet chasseur": 0.2,
+        "French chicken dishes with mushrooms and wine without cream": 0.3,
+        "vegan Spanish cold soup": 0.2,
+        "dairy-free Scottish soup": 0.5,
+        "gluten-free Italian dessert": 0.6,
+        "vegetarian Greek dessert": 0.2,
+        "makhani chicken rated above 4": 0.0,
+        "vegetarian melanzane alla parmigiana": 0.7,
+        "vegetarian Japanese noodle dishes": 0.6,
+        "Indian vegetarian curry with chickpeas without coconut": 1.0
+      },
+      "old index (part 1)": {
+        "slow cooker poulet chasseur": 0.0,
+        "French chicken dishes with mushrooms and wine without cream": 0.2,
+        "vegan Spanish cold soup": 0.0,
+        "dairy-free Scottish soup": 0.0,
+        "gluten-free Italian dessert": 0.5,
+        "vegetarian Greek dessert": 0.2,
+        "makhani chicken rated above 4": 0.0,
+        "vegetarian melanzane alla parmigiana": 0.6,
+        "vegetarian Japanese noodle dishes": 0.5,
+        "Indian vegetarian curry with chickpeas without coconut": 0.6
+      },
+      "BBC Food search": {
+        "slow cooker poulet chasseur": 0.0,
+        "French chicken dishes with mushrooms and wine without cream": 0.0,
+        "vegan Spanish cold soup": 0.2,
+        "dairy-free Scottish soup": 0.0,
+        "gluten-free Italian dessert": 0.0,
+        "vegetarian Greek dessert": 0.0,
+        "makhani chicken rated above 4": 0.0,
+        "vegetarian melanzane alla parmigiana": 0.0,
+        "vegetarian Japanese noodle dishes": 0.0,
+        "Indian vegetarian curry with chickpeas without coconut": 0.0
+      },
+      "Google (site:bbc.co.uk/food/recipes)": {
+        "slow cooker poulet chasseur": 0.3,
+        "French chicken dishes with mushrooms and wine without cream": 0.9,
+        "vegan Spanish cold soup": 0.8,
+        "dairy-free Scottish soup": 0.4,
+        "gluten-free Italian dessert": 0.8,
+        "vegetarian Greek dessert": 0.3,
+        "makhani chicken rated above 4": 0.6,
+        "vegetarian melanzane alla parmigiana": 0.6,
+        "vegetarian Japanese noodle dishes": 0.9,
+        "Indian vegetarian curry with chickpeas without coconut": 1.0
+      },
+      "Google (whole web)": {
+        "slow cooker poulet chasseur": 1.0,
+        "French chicken dishes with mushrooms and wine without cream": 0.7,
+        "vegan Spanish cold soup": 1.0,
+        "dairy-free Scottish soup": 0.8,
+        "gluten-free Italian dessert": 0.5,
+        "vegetarian Greek dessert": 0.7,
+        "makhani chicken rated above 4": 0.8,
+        "vegetarian melanzane alla parmigiana": 1.0,
+        "vegetarian Japanese noodle dishes": 0.7,
+        "Indian vegetarian curry with chickpeas without coconut": 0.5
+      }
+    },
+    "P@10": {
+      "our index": {
+        "slow cooker poulet chasseur": 0.25,
+        "French chicken dishes with mushrooms and wine without cream": 0.65,
+        "vegan Spanish cold soup": 0.4,
+        "dairy-free Scottish soup": 0.3,
+        "gluten-free Italian dessert": 0.7,
+        "vegetarian Greek dessert": 0.6,
+        "makhani chicken rated above 4": 0.8,
+        "vegetarian melanzane alla parmigiana": 0.6,
+        "vegetarian Japanese noodle dishes": 1.0,
+        "Indian vegetarian curry with chickpeas without coconut": 0.8
+      },
+      "our index, BBC fields only": {
+        "slow cooker poulet chasseur": 0.15,
+        "French chicken dishes with mushrooms and wine without cream": 0.35,
+        "vegan Spanish cold soup": 0.1,
+        "dairy-free Scottish soup": 0.25,
+        "gluten-free Italian dessert": 0.6,
+        "vegetarian Greek dessert": 0.1,
+        "makhani chicken rated above 4": 0.0,
+        "vegetarian melanzane alla parmigiana": 0.6,
+        "vegetarian Japanese noodle dishes": 0.65,
+        "Indian vegetarian curry with chickpeas without coconut": 0.8
+      },
+      "old index (part 1)": {
+        "slow cooker poulet chasseur": 0.0,
+        "French chicken dishes with mushrooms and wine without cream": 0.1,
+        "vegan Spanish cold soup": 0.0,
+        "dairy-free Scottish soup": 0.0,
+        "gluten-free Italian dessert": 0.25,
+        "vegetarian Greek dessert": 0.1,
+        "makhani chicken rated above 4": 0.0,
+        "vegetarian melanzane alla parmigiana": 0.4,
+        "vegetarian Japanese noodle dishes": 0.45,
+        "Indian vegetarian curry with chickpeas without coconut": 0.5
+      },
+      "BBC Food search": {
+        "slow cooker poulet chasseur": 0.0,
+        "French chicken dishes with mushrooms and wine without cream": 0.0,
+        "vegan Spanish cold soup": 0.1,
+        "dairy-free Scottish soup": 0.0,
+        "gluten-free Italian dessert": 0.0,
+        "vegetarian Greek dessert": 0.0,
+        "makhani chicken rated above 4": 0.0,
+        "vegetarian melanzane alla parmigiana": 0.0,
+        "vegetarian Japanese noodle dishes": 0.0,
+        "Indian vegetarian curry with chickpeas without coconut": 0.0
+      },
+      "Google (site:bbc.co.uk/food/recipes)": {
+        "slow cooker poulet chasseur": 0.15,
+        "French chicken dishes with mushrooms and wine without cream": 0.6,
+        "vegan Spanish cold soup": 0.45,
+        "dairy-free Scottish soup": 0.2,
+        "gluten-free Italian dessert": 0.6,
+        "vegetarian Greek dessert": 0.15,
+        "makhani chicken rated above 4": 0.4,
+        "vegetarian melanzane alla parmigiana": 0.75,
+        "vegetarian Japanese noodle dishes": 0.85,
+        "Indian vegetarian curry with chickpeas without coconut": 0.85
+      },
+      "Google (whole web)": {
+        "slow cooker poulet chasseur": 1.0,
+        "French chicken dishes with mushrooms and wine without cream": 0.8,
+        "vegan Spanish cold soup": 0.95,
+        "dairy-free Scottish soup": 0.8,
+        "gluten-free Italian dessert": 0.6,
+        "vegetarian Greek dessert": 0.7,
+        "makhani chicken rated above 4": 0.75,
+        "vegetarian melanzane alla parmigiana": 1.0,
+        "vegetarian Japanese noodle dishes": 0.75,
+        "Indian vegetarian curry with chickpeas without coconut": 0.75
+      }
+    }
+  },
+  "summary": {
+    "P@5": {
+      "wiki queries": {
+        "our index": 0.75,
+        "our index, BBC fields only": 0.43,
+        "old index (part 1)": 0.26,
+        "BBC Food search": 0.02,
+        "Google (site:bbc.co.uk/food/recipes)": 0.66,
+        "Google (whole web)": 0.77
+      },
+      "all": {
+        "our index": 0.75,
+        "our index, BBC fields only": 0.43,
+        "old index (part 1)": 0.26,
+        "BBC Food search": 0.02,
+        "Google (site:bbc.co.uk/food/recipes)": 0.66,
+        "Google (whole web)": 0.77
+      }
+    },
+    "P@10": {
+      "wiki queries": {
+        "our index": 0.61,
+        "our index, BBC fields only": 0.36,
+        "old index (part 1)": 0.18,
+        "BBC Food search": 0.01,
+        "Google (site:bbc.co.uk/food/recipes)": 0.5,
+        "Google (whole web)": 0.81
+      },
+      "all": {
+        "our index": 0.61,
+        "our index, BBC fields only": 0.36,
+        "old index (part 1)": 0.18,
+        "BBC Food search": 0.01,
+        "Google (site:bbc.co.uk/food/recipes)": 0.5,
+        "Google (whole web)": 0.81
+      }
+    }
+  },
+  "bbc_total": {
+    "poulet chasseur": 0,
+    "French chicken dishes with mushrooms and wine": 0,
+    "Spanish cold soup": 1,
+    "Scottish soup": 4,
+    "Italian dessert": 28,
+    "Greek dessert": 20,
+    "makhani chicken": 1,
+    "melanzane alla parmigiana": 0,
+    "Japanese noodle dishes": 0,
+    "Indian vegetarian curry": 9,
+    "chicken curry": 246,
+    "garlic butter prawns": 58,
+    "chocolate cake without eggs": 16,
+    "pulled pork": 28,
+    "slow cooker poulet chasseur": 0,
+    "French chicken dishes with mushrooms and wine without cream": 0,
+    "vegan Spanish cold soup": 1,
+    "dairy-free Scottish soup": 0,
+    "gluten-free Italian dessert": 0,
+    "vegetarian Greek dessert": 0,
+    "makhani chicken rated above 4": 0,
+    "vegetarian melanzane alla parmigiana": 0,
+    "vegetarian Japanese noodle dishes": 0,
+    "Indian vegetarian curry with chickpeas without coconut": 0
+  },
+  "returned": {
+    "our index": 85,
+    "our index, BBC fields only": 100,
+    "old index (part 1)": 100,
+    "BBC Food search": 1,
+    "Google (site:bbc.co.uk/food/recipes)": 100,
+    "Google (whole web)": 100
+  }
+}

@@ -1,0 +1,292 @@
+====== Konzultácia 5 – Evaluácia ======
+
+**Termín:** 09.12.2026
+
+**GitHub:** [[https://github.com/dodo6104/vinf-bbc-food-wiki|github.com/dodo6104/vinf-bbc-food-wiki]]
+
+===== 1. Hotový softvér =====
+
+Celý reťazec beží v Dockeri (''docker-compose.yml'': Spark master + 2 workeri, služba ''app'' s PyLucene):
+
+^ krok ^ program ^ výstup ^
+| crawler (1. časť) | ''crawler.py'' | 10 068 HTML receptov z BBC Food |
+| extrakcia receptov | ''spark/recipes_extract.py'' (Spark, regexy z ''extractor.py'') | Parquet, 10 068 receptov |
+| Wikipédia | ''spark/wiki_extract.py'' + ''wiki_regex.py'' (Spark, 27 GB dump, regexy) | 24 509 jedál, 104 242 mien |
+| join | ''spark/join_wiki.py'' (Spark, equi-joiny + full outer join) | 32 985 riadkov (10 068 receptov + 22 917 wiki jedál) |
+| index | ''lucene_index.py'' (PyLucene, BM25) | 32 985 dokumentov, 24,5 MB |
+| vyhľadávanie | ''lucene_search.py'', ''main.py lsearch'' | filtre z prirodzeného jazyka, DisjunctionMax, frázový bonus, fuzzy… |
+| evaluácia | ''eval_search.py'', ''eval_external.py'' | P@10: náš index (s Wikipédiou aj bez), starý index z 1. časti, BBC Food, Google |
+
+<code>
+docker compose up -d
+docker compose run --rm app python main.py lsearch "vegetarian Greek dessert"
+docker compose run --rm app python eval_search.py       # top 10 nášho indexu s Wikipédiou aj bez nej
+docker compose run --rm app python eval_external.py     # P@10 všetkých systémov
+</code>
+
+Testy: 58 (regexy na wiki a join, indexer z 1. časti, Lucene), všetky prechádzajú.
+
+===== 2. Metodika =====
+
+**Dopyty:** 10 dopytov, z ktorých každý spája **Wikipédiu** (pôvod jedla alebo jeho iný názov) s **podmienkou**, ktorú vie vyhodnotiť len štruktúrovaný index (diéta, vylúčenie, hodnotenie, ingrediencia):
+
+^ dopyt ^ čo testuje ^
+| slow cooker poulet chasseur | iný názov jedla z Wikipédie + text |
+| French chicken dishes with mushrooms and wine without cream | národnosť + viac podmienok + vylúčenie |
+| vegan Spanish cold soup | diéta + pôvod z Wikipédie |
+| dairy-free Scottish soup | diéta + pôvod (BBC má pri škótskych polievkach len „British“) |
+| gluten-free Italian dessert | diéta + pôvod |
+| vegetarian Greek dessert | diéta + pôvod |
+| makhani chicken rated above 4 | iný názov jedla + hodnotenie (Range) |
+| vegetarian melanzane alla parmigiana | diéta + iný názov jedla |
+| vegetarian Japanese noodle dishes | diéta + pôvod |
+| Indian vegetarian curry with chickpeas without coconut | národnosť + diéta + ingrediencia + vylúčenie |
+
+Prvá verzia evaluácie mala 14 jednoduchších dopytov („poulet chasseur“, „Spanish cold soup“, „chicken curry“…), kde bol náš index na úrovni Google (P@5 0,91 vs. 0,90). Nahradili sme ich zložitejšími, ktoré ukážu, čo index s Wikipédiou a filtrami vie navyše.
+
+**Porovnávané systémy:**
+  * **náš index** – PyLucene s poliami z Wikipédie (len recepty, ''--recipes-only''),
+  * **náš index bez Wikipédie** – ten istý index len s poľami z BBC,
+  * **starý index (1. časť)** – vlastný TF-IDF index z 1. odovzdania (''python main.py search'', klasické idf),
+  * **BBC Food** – vyhľadávanie na doméne, ktorú sme crawlovali (''https://www.bbc.co.uk/food/search?q=<dopyt>''),
+  * **Google (site:)** – ''site:bbc.co.uk/food/recipes <dopyt>'', teda rovnaké dokumenty ako náš index,
+  * **Google (celý web)** – ''<dopyt>'' bez obmedzenia. **Iný korpus:** Google vyberá z receptov na celom webe, my len z 10 068 receptov BBC. Stĺpec ukazuje, čo by používateľ dostal bez BBC Food, nie kto má lepší algoritmus.
+
+**Zber (7. 12. 2026):** BBC Food priamo na stránke. Google (site:) aj Google (celý web) som hľadal vo vlastnom prehliadači (prispôsobené na Bratislavu, 1. a 2. strana). Berieme len bežné výsledky – bez prehľadu od AI, karuselov videí a obrázkov, miest a opakovaní. Všetko je v ''tests/external_results.json''.
+
+**Zlatý štandard (gold standard) cez pooling:** každý recept BBC, ktorý sa objavil v top 10 niektorého z piatich systémov nad BBC, je ručne ohodnotený podľa kritéria dopytu (1 relevantný, 0,5 čiastočne, 0 nie; 268 hodnotení v ''tests/search_judgments.json'', kritériá v ''_criteria''). Podmienky sme overovali v dátach receptu: diétu podľa štítku na BBC, „without cream / coconut“ a „dairy-free“ v zozname ingrediencií, hodnotenie podľa BBC. Výsledky z celého webu sú ohodnotené zvlášť (100 hodnotení) podľa názvu, úryvku a webu: **1** = recept, ktorý spĺňa dopyt, **0,5** = zoznam alebo kolekcia receptov alebo recept, ktorý spĺňa len časť dopytu, **0** = stránka bez receptu (Wikipédia, článok, TasteAtlas, diskusia).
+
+**Miera:** P@10 = súčet relevantnosti v top 10 / 10. Ak systém vráti menej výsledkov, chýbajúce miesta sa rátajú ako 0. **Najvyššie možné P@10** počítame z relevantných receptov BBC v zlatom štandarde: pri niektorých dopytoch ich na BBC ani nie je 10 (napr. jediný chicken chasseur do slow cookera → maximum 0,25).
+
+===== 3. Výsledky (P@10) =====
+
+^ dopyt ^ náš index ^ náš index bez Wikipédie ^ starý index (1. časť) ^ BBC Food ^ Google (site:) ^ max. možné (BBC) ^ Google (celý web) ^
+| slow cooker poulet chasseur | **0,25** | 0,15 | 0,00 | 0,00 (0 výsledkov) | 0,15 | 0,25 | 1,00 |
+| French chicken dishes with mushrooms and wine without cream | **0,65** | 0,35 | 0,10 | 0,00 (0 výsledkov) | 0,60 | 0,95 | 0,80 |
+| vegan Spanish cold soup | 0,40 | 0,10 | 0,00 | 0,10 | **0,45** | 0,45 | 0,95 |
+| dairy-free Scottish soup | **0,30** | 0,25 | 0,00 | 0,00 (0 výsledkov) | 0,20 | 0,45 | 0,80 |
+| gluten-free Italian dessert | **0,70** | 0,60 | 0,25 | 0,00 (0 výsledkov) | 0,60 | 1,00 | 0,60 |
+| vegetarian Greek dessert | **0,60** | 0,10 | 0,10 | 0,00 (0 výsledkov) | 0,15 | 0,65 | 0,70 |
+| makhani chicken rated above 4 | **0,80** | 0,00 | 0,00 | 0,00 (0 výsledkov) | 0,40 | 0,90 | 0,75 |
+| vegetarian melanzane alla parmigiana | 0,60 | 0,60 | 0,40 | 0,00 (0 výsledkov) | **0,75** | 0,75 | 1,00 |
+| vegetarian Japanese noodle dishes | **1,00** | 0,65 | 0,45 | 0,00 (0 výsledkov) | 0,85 | 1,00 | 0,75 |
+| Indian vegetarian curry with chickpeas without coconut | 0,80 | 0,80 | 0,50 | 0,00 (0 výsledkov) | **0,85** | 1,00 | 0,75 |
+| **priemer** | **0,61** | 0,36 | 0,18 | 0,01 | 0,50 | 0,74 | 0,81 |
+
+Tučné = najlepší zo systémov nad receptami BBC (Google celý web je iný korpus).
+
+**Náš index má P@10 0,61** (maximum pri receptoch BBC je 0,74), **Google (site:) 0,50**, náš index bez Wikipédie 0,36, starý index z 1. časti 0,18 a vyhľadávanie na BBC Food 0,01. Google nad celým webom má 0,81 – vyberá z omnoho viac receptov, takže pri dopytoch ako „vegan Spanish cold soup“ alebo „slow cooker poulet chasseur“ nájde 10 správnych receptov, kým na BBC ich existuje 1 až 4.
+
+===== 4. Rozbor =====
+
+**BBC Food** pri 9 z 10 dopytov vypíše //„Sorry, there are no results“//: vyžaduje, aby boli všetky slová v texte receptu, a „vegan“, „gluten-free“, „rated above 4“ či „without“ nechápe ako podmienku. Jediný výsledok je //Nigel Slater's gazpacho// pri „vegan Spanish cold soup“.
+
+**Starý index z 1. časti (0,18)** nemá filtre ani Wikipédiu: na „slow cooker poulet chasseur“ vráti 10 receptov zo slow cookera bez jediného chasseur, na „vegan Spanish cold soup“ a „dairy-free Scottish soup“ obyčajné polievky a pri „without coconut“ dá na 1. miesto kari s kokosom.
+
+**Čo pridá Wikipédia (0,36 → 0,61):** „makhani chicken rated above 4“ 0,00 → 0,80 (alias „murgh makhani“ → Butter chicken), „vegetarian Greek dessert“ 0,10 → 0,60 (pôvod Greece; bez neho grécke šaláty), „vegan Spanish cold soup“ 0,10 → 0,40 (pôvod Spain + kategória Cold soups), „vegetarian Japanese noodle dishes“ 0,65 → 1,00.
+
+**Google (site:) (0,50)** pochopí význam pri „French chicken dishes…“ (coq au vin, bourguignon), ale podmienky berie len ako ďalšie slová:
+  * „rated above 4“ → po štyroch butter chicken prídu dal a kuracie cestoviny,
+  * „vegetarian Greek dessert“ → slané grécke koláče (syrový koláč, spanakopita, flaounes) a mangové dezerty,
+  * „dairy-free Scottish soup“ → cullen skink so smotanou,
+  * „without cream“ → Coq au Pouilly-Fumé (single cream) a fricassée s crème fraîche.
+
+**Náš index – kde chybuje:**
+  * „without cream“ vylúči len slovo „cream“: //Coq au vin blanc// s **crème fraîche** prešiel a je na 1. mieste. Podobne sme pri testovaní videli „Scottish soup without fish“ – cullen skink ostal, lebo v ingredienciách je „smoked haddock“, nie „fish“. Vylúčenie pracuje so slovami, nie s významom.
+  * jedlo pripojené cez Wikipédiu niekedy pridá šum: hruška v bielom víne (jedlo „White wine“), pizza sauce pri „Italian dessert“ (pôvod Italy), Peanut butter chicken a Dal makhani pri „makhani chicken“,
+  * prísne filtre vrátia málo výsledkov („dairy-free Scottish soup“ 3, „vegan Spanish cold soup“ 5) – všetky sú správne, ale P@10 je nízke. Je to však aj maximum toho, čo na BBC existuje (0,45 / 0,45),
+  * pri testovaní sme vyhodili „makhani chicken ready in under 1 hour“: „1 hour“ sa nerozpozná (regex čaká minúty) a s „60 minutes“ vypadne takmer celé butter chicken, lebo BBC uvádza čas len v pásmach („30 mins to 1 hour“).
+
+**Google (celý web) (0,81)** je najlepší pri konkrétnom jedle („slow cooker poulet chasseur“ 1,00, „vegetarian melanzane alla parmigiana“ 1,00, „vegan Spanish cold soup“ 0,95). Pri kategóriách („gluten-free Italian dessert“ 0,60, „vegetarian Greek dessert“ 0,70) vracia hlavne zoznamy receptov a medzi výsledkami je aj článok, TasteAtlas a diskusia na Reddite.
+
+===== 5. Obmedzenia =====
+
+  * 10 dopytov je malá vzorka a vybrali sme ich tak, aby kombinovali Wikipédiu s filtrami – sú teda priaznivé pre náš index. Slabiny (vylúčenie podľa slova, čas v pásmach) sú opísané v rozbore.
+  * Hodnotil jeden človek; kritériá sú v ''tests/search_judgments.json'' a sú rovnaké pre všetky systémy. „Vegetarian“ berieme podľa štítku BBC – recepty s parmezánom ho nemajú (//Classic aubergine parmigiana// je preto ½).
+  * Najvyššie možné P@10 je odhad z poolingu: relevantný recept, ktorý nenašiel žiadny systém, v ňom chýba.
+  * Výsledky Google sa menia v čase a podľa používateľa; Google (celý web) je navyše iný korpus a jeho výsledky sme hodnotili podľa názvu, úryvku a webu (stránky sme neotvárali).
+  * Šesť receptov z Google (site:) nie je v našom crawli pod rovnakým názvom (napr. //Mary Berry's cock-a-leekie soup//, //20-minute golden miso udon//; niektoré sú len iný titulok toho istého receptu, napr. //Miso aubergine noodles//) – hodnotili sme ich podľa názvu a úryvku.
+
+===== 6. Top 10 pre každý dopyt =====
+
+Červenou = nerelevantné, (½) = čiastočne relevantné, – = systém nevrátil ďalší výsledok. BBC Food nie je v tabuľkách – pri 9 dopytoch nevrátil nič, pri „vegan Spanish cold soup“ jediný recept (Nigel Slater's gazpacho). Náš index: ''main.py lsearch --recipes-only'', starý index: ''main.py search'', Google (site:): ''site:bbc.co.uk/food/recipes <dopyt>'', Google (celý web): ''<dopyt>'' – názov (web), „video“ = výsledok z YouTube alebo Facebooku.
+
+==== 1. slow cooker poulet chasseur ====
+
+''P@10: náš index 0,25, starý index 0,00, Google (site:) 0,15, Google (celý web) 1,00''
+
+^ # ^ náš index ^ starý index (1. časť) ^ Google (site:) ^ Google (celý web) ^
+| 1 | Slow cooker chicken chasseur | <color red>Slow cooker macaroni cheese</color> | Slow cooker chicken chasseur | Slow cooker chicken chasseur recipe (bbcgoodfood.com) |
+| 2 | Chicken chasseur (½) | <color red>Slow cooker butter chicken</color> | Chicken chasseur (½) | Slow cooker chicken chasseur recipe (bbc.co.uk) |
+| 3 | Chicken chasseur for a crowd (½) | <color red>Slow cooker barbecue-style pork chops</color> | <color red>Rather special chicken and herb casserole</color> | Poulet chasseur réconfortant à la mijoteuse (lepoulet.qc.ca) |
+| 4 | Hunter's chicken (½) | <color red>Slow cooker meatballs in tomato sauce</color> | <color red>Easy Spanish chicken</color> | Slow Cooker Chicken Chasseur - Cherrypick (cherrypick.co) |
+| 5 | <color red>Slow cooker bolognese</color> | <color red>Slow cooker lamb shanks</color> | <color red>Chicken paprika</color> | Slow Cooked Chicken Chasseur (chicken stew) (skinnymixers.com.au) |
+| 6 | <color red>Slow cooker ratatouille</color> | <color red>Slow cooker sausage casserole</color> | <color red>Chicken cacciatore</color> | Only 20min prep: Slow cooker chicken chasseur recipe (goodhousekeeping.com) |
+| 7 | <color red>Slow cooker goulash</color> | <color red>Slow cooker onion soup</color> | <color red>Chicken with creamy mushroom sauce</color> | Slow-Cooker Chicken Chasseur (americastestkitchen.com) |
+| 8 | <color red>Slow cooker fudge</color> | <color red>Slow cooker dal</color> | <color red>Cheat's chicken bourguignon</color> | Poulet chasseur à la Crock Pot - Slow Cooker (gzrecipes.com) |
+| 9 | <color red>Slow cooker moussaka</color> | <color red>Slow cooker mulled wine</color> | <color red>Pot-roast chicken with potato ragù</color> | Slow Cooker Chicken Chasseur Recipe (cleaneatingmag.com) |
+| 10 | <color red>Slow cooker minestrone</color> | <color red>Slow cooker rice pudding</color> | <color red>Chicken supreme au vin bourguignon</color> | Slow Cooker Hunter's Chicken with Marsala & Brandy (thepyperskitchen.com) |
+
+Na BBC je len jeden chicken chasseur do slow cookera, ďalšie tri sú bez neho (½), preto je maximum 0,25 – náš index ho dosiahol: alias z Wikipédie spojí „poulet chasseur“ s //Chicken chasseur// a //Hunter's chicken//, potom prídu iné jedlá zo slow cookera. Starý index slovo „poulet“ nepozná a vráti 10 receptov zo slow cookera, žiadny chasseur. Google (site:) nájde slow cooker chicken chasseur a potom iné kuracie jedlá. Na celom webe je receptov na chasseur v slow cookeri veľa (1,00).
+
+==== 2. French chicken dishes with mushrooms and wine without cream ====
+
+''P@10: náš index 0,65, starý index 0,10, Google (site:) 0,60, Google (celý web) 0,80''
+
+^ # ^ náš index ^ starý index (1. časť) ^ Google (site:) ^ Google (celý web) ^
+| 1 | <color red>Coq au vin blanc</color> | <color red>Wild mushroom soup</color> | Coq au vin | Chicken and Mushrooms in a Garlic Wine Sauce (tasty-lowcarb.com) |
+| 2 | <color red>Creamy mushroom sauce</color> | <color red>Creamy mushroom sauce</color> | Mary Berry's coq au vin | Chicken Francese (Chicken and Mushrooms in Wine ...) (mangiawithmichele.com) (½) |
+| 3 | <color red>Roast pear and poached pear in white wine</color> | Leftover chicken and mushroom risotto (½) | Cheat's chicken bourguignon | Easy Chicken Thighs with Mushrooms (No Cream) (pinterest.com) (½) |
+| 4 | Chicken chasseur for a crowd | Chicken and mushroom casserole (½) | Chicken chasseur | 30 Minute Coq au Vin (Chicken + Mushrooms Braised in ...) (kathleenashmore.com) |
+| 5 | Slow cooker chicken chasseur | <color red>French dressing</color> | Chicken Marsala (½) | Quick Chicken Marsala Without Cream (Easy Recipe) (tastesjustlikeamemory.com) (½) |
+| 6 | Cheat’s chicken bourguignon | <color red>Creamy mushrooms on toast</color> | <color red>Coq au vin blanc</color> | Skillet Chicken and White Wine Mushrooms (foxandbriar.com) (½) |
+| 7 | Chicken chasseur | <color red>Pasta with mushrooms and pine nuts</color> | Slow cooker chicken chasseur | French Chicken with Tomatoes, Mushrooms and Wine recipe (equal.house) |
+| 8 | Hunter's chicken (½) | <color red>Vegan mushroom risotto</color> | <color red>Coq au Pouilly-Fumé</color> | Classic Coq Au Vin (Chicken in Red Wine) - Vikalinka (vikalinka.com) |
+| 9 | Poached chicken with a fricassée of wild mushrooms | <color red>Easy mushroom soup</color> | <color red>One-pot chicken and tarragon fricassée</color> | Coq Au Vin Blanc: Chicken in White Wine - Krumpli (krumpli.co.uk) |
+| 10 | Roasted stuffed chicken with celeriac and wild mushrooms | <color red>Creamy mushroom tagliatelle</color> | Chicken and mushroom risotto (½) | Chicken Chasseur Recipe (vikalinka.com) |
+
+Náš index má chyby na prvých troch miestach: //Coq au vin blanc// obsahuje crème fraîche (vylúčenie hľadá slovo „cream“, ale v ingredienciách je „crème fraîche“), //Creamy mushroom sauce// je bez kuraťa a hruška v bielom víne má pripojené jedlo „White wine“. Od 4. miesta sú správne recepty (chicken chasseur, bourguignon, fricassée z húb). Google (site:) má viac coq au vin, ale aj recepty so smotanou (Coq au Pouilly-Fumé, fricassée s crème fraîche) – „without“ ignoruje. Starý index vráti hubové jedlá bez kuraťa.
+
+==== 3. vegan Spanish cold soup ====
+
+''P@10: náš index 0,40, starý index 0,00, Google (site:) 0,45, Google (celý web) 0,95''
+
+^ # ^ náš index ^ starý index (1. časť) ^ Google (site:) ^ Google (celý web) ^
+| 1 | Cucumber gazpacho | <color red>Vegan noodle soup</color> | Cucumber gazpacho | Easy Gazpacho (Authentic Spanish Recipe) (simpleveganblog.com) |
+| 2 | Nigel Slater's gazpacho | <color red>Roast cauliflower, cumin and coconut milk soup</color> | Nigel Slater's gazpacho | Gazpacho Andaluz (Cold Tomato Soup) Original Recipe (biancazapatka.com) |
+| 3 | Ajo blanco | <color red>Celery soup</color> | Ajo blanco | Vegan Gazpacho (shortgirltallorder.com) |
+| 4 | Fresh tomato and strawberry gazpacho | <color red>Carrot and ginger soup</color> | Fresh tomato and strawberry gazpacho | Spanish Gazpacho Andaluz – VEGAN Chilled Soup Recipe (thespanishradish.com) |
+| 5 | <color red>Tumbet</color> | <color red>Carrot and coriander soup</color> | <color red>Pardina lentils with white wine, Serrano ham and pimentón</color> | Vegan Recipe: Chilled Gazpacho (seadream.com) |
+| 6 | – | <color red>Sweet potato soup</color> | Gazpacho Hispaniola (½) | 37+ Plant-Based Cold Soup Recipes (with Gazpacho ...) (theveganatlas.com) (½) |
+| 7 | – | <color red>Cauliflower soup</color> | <color red>Pollack, chorizo and chickpea stew</color> | Easy Classic Spanish Gazpacho Recipe (patient.info) |
+| 8 | – | <color red>Leek and potato soup</color> | <color red>Chickpea and chorizo stew</color> | Ajo Blanco (White Gazpacho) (themediterraneandish.com) |
+| 9 | – | <color red>Lentil and tomato soup</color> | <color red>Lentils and chorizo</color> | Vegan Salmorejo (Easy 10 min cold soup recipe) (pinterest.com) |
+| 10 | – | <color red>Broccoli soup</color> | <color red>Spicy Mexican bean soup</color> | Vegan Salmorejo: The Cold Summer Soup Recipe You ... (plantbasednews.org) |
+
+Náš index vráti len 5 výsledkov: 4 vegánske gazpacho / ajo blanco a //Tumbet// (zapekaná zelenina, nie polievka). //Gazpacho Hispaniola// (s prepeličími vajcami) správne vyradil filter vegan. Viac relevantných receptov na BBC nie je (maximum 0,45). Google (site:) nájde rovnaké 4 gazpacho, potom španielske dusené jedlá s chorizom. BBC Food vráti jediný recept, starý index obyčajné polievky.
+
+==== 4. dairy-free Scottish soup ====
+
+''P@10: náš index 0,30, starý index 0,00, Google (site:) 0,20, Google (celý web) 0,80''
+
+^ # ^ náš index ^ starý index (1. časť) ^ Google (site:) ^ Google (celý web) ^
+| 1 | Easy cock-a-leekie soup | <color red>Celery soup</color> | <color red>Coconut, turmeric and yellow split pea soup</color> | 9 Of The Best Vegan Scottish Soup Recipes (traditionalplantbasedcooking.com) (½) |
+| 2 | Scotch broth | <color red>Cauliflower soup</color> | <color red>Lentil and tomato soup</color> | Vegan Cullen Skink (Scottish Soup) - Recipes (thepeskyvegan.com) |
+| 3 | How to make Scotch broth | <color red>Vegan noodle soup</color> | Scotch broth | Vegan Scottish Soup Recipe - BOSH! (bosh.tv) |
+| 4 | – | <color red>Leek and potato soup</color> | <color red>Leek and potato soup</color> | Dairy-Free Cullen Skink Soup - Safe Plated (safeplated.com) |
+| 5 | – | <color red>Broccoli soup</color> | Mary Berry's cock-a-leekie soup | Quick And Easy Vegetarian Scottish Lentil Soup (larderlove.com) (½) |
+| 6 | – | <color red>Chicken soup</color> | <color red>Lentil and bacon soup</color> | Easy Vegan Scotch Broth (Scottish Barley Soup) (thepeskyvegan.com) |
+| 7 | – | <color red>Spinach soup</color> | <color red>Hearty vegetable soup</color> | Scotch Broth Recipe (262 kcal, 24 g protein) – BerryFit (berryfit.ai) |
+| 8 | – | <color red>Roast cauliflower, cumin and coconut milk soup</color> | <color red>Slow cooker lentil soup</color> | Vegan Scotch Broth - The Organic Yarden (theorganicyarden.com) |
+| 9 | – | <color red>Easy mushroom soup</color> | <color red>Curried red lentil soup</color> | Scottish Leek and Potato Soup (neilshealthymeals.com) |
+| 10 | – | <color red>Carrot and ginger soup</color> | <color red>Cullen skink</color> | <color red>Vegan Vichyssoise (cilantroandcitronella.com)</color> |
+
+Náš index vráti len 3 recepty, všetky správne (cock-a-leekie, 2× Scotch broth): Škótsko vie z Wikipédie (BBC má len „British“) a filter dairy-free vyradí cullen skink so smotanou. Google (site:) má medzi výsledkami práve cullen skink so smotanou a šošovicové polievky bez škótskeho pôvodu. Maximum je 0,45 – na BBC sú len 4 také polievky.
+
+==== 5. gluten-free Italian dessert ====
+
+''P@10: náš index 0,70, starý index 0,25, Google (site:) 0,60, Google (celý web) 0,60''
+
+^ # ^ náš index ^ starý index (1. časť) ^ Google (site:) ^ Google (celý web) ^
+| 1 | Gluten-free cheesecake | Tiramisu affogato (½) | Gluten-free chocolate cake | Gluten Free Italian Recipes (glutenfreealchemist.com) (½) |
+| 2 | Iced berries with limoncello white chocolate sauce | Affogato | Gluten-free Venetian carrot cake | gluten free desserts — creative and colorful Italian Inspired ... (lifelemonsitaly.com) (½) |
+| 3 | Gluten-free chocolate cake | Gluten-free chocolate cake | Gluten-free cheesecake | 6 Must-Try Naturally Gluten Free Italian Desserts (dinnerwithevie.com) (½) |
+| 4 | <color red>Vegan meringues</color> | <color red>Easy lemon posset</color> | Rhubarb and apple Easter torta | Gluten-Free Italian Recipes by Matilde Vicenzi (matildevicenzi.com) (½) |
+| 5 | <color red>Pizza sauce</color> | <color red>Mango passion with honey and yoghurt</color> | <color red>Sunken chocolate amaretto cake</color> | gluten-free desserts Archives - Siciliani creativi in cucina (sicilianicreativiincucina.it) (½) |
+| 6 | Rhubarb panna cotta with roasted rhubarb | <color red>Totally tropical Eton mess</color> | <color red>Miso caramel and chocolate tart</color> | Almond Ricotta Cake • gluten free and fabulous! (theviewfromgreatisland.com) |
+| 7 | Vanilla panna cotta | <color red>Barbecued apricots with honey, pistachios and mascarpone</color> | Chocolate hazelnut cake | No All-Purpose Flour? Turn To These Gluten-Free Italian ... (giadzy.com) (½) |
+| 8 | Rhubarb and apple Easter torta | <color red>Mulled wine baked fruit</color> | <color red>Flourless chocolate espresso cake</color> | Italian Desserts Gluten Free (pinterest.com) (½) |
+| 9 | Panna cotta with pineapple and ginger salsa | <color red>Coffee and chocolate custard pots</color> | <color red>Chocolate olive oil cake</color> | Italian cake - Gluten free recipe (schaer.com) (½) |
+| 10 | <color red>How to make meringues</color> | <color red>Easy Eton mess</color> | Amaretti biscuits | Torta Caprese {Gluten Free and Delicious} (marcellinaincucina.com) |
+
+Náš index: 7 talianskych bezlepkových dezertov (3× panna cotta, cheesecake, torta, čokoládový koláč…). Chyby: meringues bez kuchyne a pizza sauce (pôvod Taliansko z Wikipédie, ale nie dezert). Google (site:) vráti bezlepkové koláče, polovica z nich nie je talianska. Na celom webe sú hlavne zoznamy receptov (½).
+
+==== 6. vegetarian Greek dessert ====
+
+''P@10: náš index 0,60, starý index 0,10, Google (site:) 0,15, Google (celý web) 0,70''
+
+^ # ^ náš index ^ starý index (1. časť) ^ Google (site:) ^ Google (celý web) ^
+| 1 | Rhubarb and custard ekmek trifle | Greek apricots | <color red>Cheese, courgette and honey pie</color> | 19 Vegan Greek Desserts: No Eggs, Butter or Honey (kalliopiskitchen.com) (½) |
+| 2 | Galaktoboureko with orange syrup | <color red>Easy Greek salad</color> | Old rag pie (½) | Vegan Ekmek Kataifi – pastry, syrup ... (veganmiddleeast.com) |
+| 3 | Baklava cheesecake | <color red>Greek yoghurt dip</color> | <color red>Butternut squash börek</color> | 9 Vegan Desserts to Try! (dimitrasdishes.com) (½) |
+| 4 | Greek apricots | <color red>Greek salad dressing</color> | <color red>Mango lassi chia pudding</color> | How to Make Vegan Greek Orange Cake (compassionatesnob.com) |
+| 5 | Kourabiedes | <color red>Easy lemon posset</color> | Rhubarb and custard ekmek trifle | Greek Dessert Recipes & Sweets (miakouppa.com) (½) |
+| 6 | Loukoumathes (tiny syrup doughnuts) | <color red>Affogato</color> | <color red>Flaounes</color> | Vegan Greek Desserts (pinterest.com) (½) |
+| 7 | <color red>Courgette, strawberry and basil cake</color> | <color red>Mango passion with honey and yoghurt</color> | <color red>Mango and cardamom frozen yoghurt</color> | Vegan Greek custard pie – Galaktoboureko (akispetretzikis.com) |
+| 8 | – | <color red>Totally tropical Eton mess</color> | <color red>Chocolate tahini banana pudding</color> | Desserts Archives (greekappetite.com) (½) |
+| 9 | – | <color red>Pears poached in red wine</color> | <color red>Mediterranean puff pastry tart</color> | Egg-free and dairy-free Greek desserts perfect for vegans ... (facebook.com) (½) |
+| 10 | – | <color red>Frozen elderflower posset</color> | <color red>Spanakopita</color> | Greek-style vegan coconut syrup cake (akispetretzikis.com) |
+
+Náš index: 6 gréckych dezertov (ekmek, galaktoboureko, baklava cheesecake, kourabiedes, loukoumathes, marhule) – viac ich na BBC nie je. Bez Wikipédie by vrátil grécke šaláty (0,10). Google (site:) slovo „dessert“ často ignoruje: vráti slané grécke koláče (syrový koláč, spanakopita, flaounes) a mangové dezerty bez gréckeho pôvodu.
+
+==== 7. makhani chicken rated above 4 ====
+
+''P@10: náš index 0,80, starý index 0,00, Google (site:) 0,40, Google (celý web) 0,75''
+
+^ # ^ náš index ^ starý index (1. časť) ^ Google (site:) ^ Google (celý web) ^
+| 1 | Butter chicken | <color red>Romesco chicken one-pot stew</color> | Easy butter chicken | Butter Chicken Recipe (Indian Chicken Makhani) – 5,0 (indianhealthyrecipes.com) |
+| 2 | Easy butter chicken | <color red>Chicken skewers</color> | Butter chicken spheres | Murgh Makhani (Indian Butter Chicken) – 4,4 (americastestkitchen.com) |
+| 3 | Seema's butter chicken | <color red>Thai roast chicken</color> | James Martin's butter chicken | Makhani Murgh (Butter Chicken) Recipe – 4,7 (allrecipes.com) |
+| 4 | <color red>Peanut butter chicken</color> | <color red>Chicken teriyaki</color> | <color red>Rigatoni makhani with fried aubergine</color> | <color red>Murgh makhani ranked the third-best chicken dish in ... (indianexpress.com)</color> |
+| 5 | James Martin's butter chicken | <color red>Brine for chicken</color> | <color red>Dal makhani (slow-cooked black dal)</color> | One-Pan Buttery Chicken Makhani – 5,0 (happilyunprocessed.com) |
+| 6 | Slow cooker butter chicken | <color red>Easy tandoori chicken</color> | Slow cooker butter chicken | Butter Chicken (Murgh Makhani) Recipe – 4,9 (niksharmacooks.com) |
+| 7 | Butter chicken with onion, broccoli and spinach bhajis | <color red>Quick chicken curry</color> | <color red>Coconut dal with kidney beans</color> | Butter Chicken Recipe – Murg Makhni – 5,0 (rookiewithacookie.com) |
+| 8 | Old Dehli-style butter chicken with naan | <color red>Chargrilled chicken with thyme</color> | <color red>Chicken and tomato pasta</color> | <color red>100 Best Chicken Dishes in the World (tasteatlas.com)</color> |
+| 9 | Bengali butter chicken | <color red>Everyday roast chicken</color> | <color red>Creamy chicken and bacon pasta</color> | Butter Chicken Recipe (Murgh Makhani) – 5,0 (spoonforkbacon.com) |
+| 10 | <color red>Dal makhani</color> | <color red>Chicken paprikash</color> | <color red>Chicken arrabiata</color> | The Ulimate Butter Chicken (Murgh Makhani) Recipe – bez hodnotenia (cookswithoutborders.com) (½) |
+
+Náš index: 8× butter chicken s hodnotením nad 4 (alias „murgh makhani“ z Wikipédie + filter hodnotenia), chyby sú Peanut butter chicken a Dal makhani. Bez Wikipédie ani jedno butter chicken (0,00). Google (site:) nájde 4× butter chicken, potom dal a cestoviny – „rated above 4“ nechápe ako filter. Na webe sú hodnotenia v úryvkoch, ale medzi výsledkami je aj článok a TasteAtlas.
+
+==== 8. vegetarian melanzane alla parmigiana ====
+
+''P@10: náš index 0,60, starý index 0,40, Google (site:) 0,75, Google (celý web) 1,00''
+
+^ # ^ náš index ^ starý index (1. časť) ^ Google (site:) ^ Google (celý web) ^
+| 1 | Aubergine parmigiana with halloumi croutons | <color red>Risotto alla Parmigiana</color> | Aubergine parmigiana | Melanzane alla parmigiana (vegetarian) (barecookware.com) |
+| 2 | Air fryer aubergine parmigiana | <color red>Spaghetti alla melanzane</color> | <color red>Lasagne aubergine melanzane</color> | Aubergine parmigiana recipe (jamieoliver.com) |
+| 3 | Aubergine parmigiana | Air fryer aubergine parmigiana | Classic aubergine parmigiana (½) | Aubergine parmigiana recipe (bbcgoodfood.com) |
+| 4 | Smoky aubergine parmigiana | Aubergine parmigiana with halloumi croutons | Parmigiana melanzana | Eggplant Parmigiana (Parmigiana di Melanzane) (insidetherustickitchen.com) |
+| 5 | <color red>Spaghetti alla melanzane</color> | Aubergine parmigiana | Aubergine parmigiana orzo (½) | Vegan eggplant parmigiana (lazycatkitchen.com) |
+| 6 | Parmigiana melanzana | Aubergine parmigiana | Air fryer aubergine parmigiana | Eggplant Parmigiana (recipetineats.com) |
+| 7 | Aubergine parmigiana orzo (½) | <color red>Tagliatelle alla carbonara</color> | Smoky aubergine parmigiana | Vegan Melanzane “Parmigiana” (filippoberio.co.uk) |
+| 8 | <color red>Artichokes alla Romana</color> | <color red>Chicken parmigiana</color> | Aubergine parmigiana with halloumi croutons | Aubergine parmigiana (veganhotstuff.com) |
+| 9 | Mary Berry's melanzane pasta bake (½) | <color red>Artichokes alla Romana</color> | Aubergine and mozzarella bake (½) | Parmigiana di Melanzane: Traditional Eggplant ... (thepetitecook.com) |
+| 10 | <color red>Butternut ‘parmigiana’ with baked garlic rice</color> | <color red>Lasagne aubergine melanzane</color> | Aubergine parmigiana | Aubergine parmigiana recipe - BBC Food (bbc.co.uk) |
+
+Aubergine parmigiana nájde väčšina systémov. Náš index 5× vegetariánska aubergine parmigiana; prísny filter (štítok vegetarian na BBC) vyradí //Classic aubergine parmigiana// s parmezánom. Google (site:) má viac zapekaných baklažánov (½). Na webe 10 z 10.
+
+==== 9. vegetarian Japanese noodle dishes ====
+
+''P@10: náš index 1,00, starý index 0,45, Google (site:) 0,85, Google (celý web) 0,75''
+
+^ # ^ náš index ^ starý index (1. časť) ^ Google (site:) ^ Google (celý web) ^
+| 1 | Yaki udon noodles | <color red>Instant chicken noodles</color> | 20-minute golden miso udon (½) | Vegan Japanese Noodle Dishes (veganjapanese.com) (½) |
+| 2 | Miso aubergine with noodles | Sesame lunchbox noodles (½) | Miso vegetable noodle bowl | <color red>14 Asian-Inspired Vegetarian Noodle Dishes (ohmyveggies.com)</color> |
+| 3 | Miso vegetable noodle bowl | Spicy gochujang udon noodles (½) | Yaki udon noodles | Vegetarian Yaki Udon (Japanese fried noodles) (vikalinka.com) |
+| 4 | Chilled udon noodles with sesame vinaigrette | Yaki udon noodles | Miso vegetable ramen | Vegetarian Udon (justonecookbook.com) |
+| 5 | Veggie stir-fried noodles (Yasai yaki soba) | Grilled cheese and kimchi udon noodles (½) | Chilli tomato udon with sesame greens | Vegan yaki udon (lazycatkitchen.com) |
+| 6 | Shredded tofu peanut ramen | Noodle salad with chilli nuts (½) | Veggie stir-fried noodles (Yasai yaki soba) | Veggie yaki udon recipe (bbcgoodfood.com) |
+| 7 | Miso vegetable ramen | <color red>Sweet miso-marinated salmon with soba noodles</color> | Miso aubergine noodles | Vegan Japanese Noodle Dishes – Vegetarian Journal (vrg.org) (½) |
+| 8 | Mushroom, pea and carrot ramen with quick chilli oil | <color red>Hoisin noodles</color> | Simple miso, tofu and mushroom ramen | vegetarian noodle recipes (itsu.com) (½) |
+| 9 | Simple miso, tofu and mushroom ramen | Nori noodle salad | Mushroom, pea and carrot ramen with quick chilli oil | Ultimate Vegan Udon Guide & Recipes (thefoodietakesflight.com) |
+| 10 | Low-FODMAP miso ramen | 6-ingredient vegetable noodles (½) | <color red>Easy vegetarian pho with tofu</color> | Vegetarian Udon Noodle Soup (eatingwell.com) |
+
+Náš index 10 z 10: vegetariánske japonské rezance (udon, ramen, yaki soba) – filter vegetarian + japonská kuchyňa. Google (site:) 0,85. Starý index vráti aj kórejské rezance a rezance neznámeho pôvodu (½) a lososa so soba (nie vegetariánske).
+
+==== 10. Indian vegetarian curry with chickpeas without coconut ====
+
+''P@10: náš index 0,80, starý index 0,50, Google (site:) 0,85, Google (celý web) 0,75''
+
+^ # ^ náš index ^ starý index (1. časť) ^ Google (site:) ^ Google (celý web) ^
+| 1 | Spinach, aubergine and chickpea curry | <color red>5-ingredient chickpea coconut curry</color> | Vegan chickpea curry | Vegan Chickpea Curry without Coconut Milk - Allrecipes (allrecipes.com) |
+| 2 | Vegan chickpea curry | Vegan chickpea curry | Easy chana masala | Easy Chickpea Curry (veggiedesserts.com) (½) |
+| 3 | Chickpea, spinach and egg curry | Anardana chana (pomegranate and chickpea curry) | Chickpea, spinach and egg curry | <color red>Chickpea curry without coconut milk : r/PlantBasedDiet (reddit.com)</color> |
+| 4 | Mushroom, chickpea and spinach curry | <color red>Crispy fried chickpeas</color> | Mushroom curry with spinach and chickpeas | Chickpea Curry Recipe (Without Coconut Milk) (edwinaclark.com) (½) |
+| 5 | Vegan potato cake with chickpea curry | Vegan potato cake with chickpea curry | Sweet potato and chickpea curry | Chickpea Spinach Curry (thestingyvegan.com) (½) |
+| 6 | Anardana chana (pomegranate and chickpea curry) | <color red>Smoky roasted chickpeas</color> | Spinach, aubergine and chickpea curry | Chickpea curry without coconut (7aumsuvai.com) |
+| 7 | Paneer curry, Bombay potatoes and chickpea samosas (½) | Spinach, aubergine and chickpea curry | Veggie slow cooker curry | Authentic Chana Masala Recipe (Chickpea Masala) (indianhealthyrecipes.com) |
+| 8 | Sweet potato and chickpea curry | <color red>Chickpea and sweet potato coconut curry</color> | Easy chana dal (½) | Easy Chickpea Curry (Without Coconut Milk) (pepperbowl.com) |
+| 9 | Easy chana dal (½) | Chickpea, spinach and egg curry | Microwave sweet potato, chickpea and spinach curry (½) | Tomato Chickpea Curry Without Coconut Milk (carolsvegankitchen.com) |
+| 10 | <color red>Paneer and roasted vegetable curry</color> | <color red>Chickpea and mango salad</color> | Tarka dal (½) | Easy Kale & Chickpea Curry (No Coconut Milk!) (nofrillskitchen.com) |
+
+Náš index: 7 vegetariánskych indických kari s cícerom bez kokosu – vylúčenie „without coconut“ funguje. Starý index vylúčenie nepozná: na 1. mieste má //5-ingredient chickpea coconut curry//. Google (site:) je tu o kúsok lepší (0,85): nájde tie isté kari s cícerom aj chana masala, polovičné body dostal za dva daly a kari bez indickej kuchyne. Náš index má na 7. a 9. mieste samosy a dal (½) a na 10. paneer kari bez cíceru.

@@ -1,11 +1,3 @@
-"""Unit tests for the Wikipedia REGEX parser (spark/wiki_regex.py) and the join keys
-(spark/join_keys.py).
-
-Sample data: 25 real pages from the dump enwiki-20261101-pages-articles1.xml-p1p41242
-in tests/wiki_pages/ (22 articles, 1 redirect, 1 non-article page, 1 non-food article).
-
-    python -m unittest test_wiki_regex
-"""
 import os
 import sys
 import unittest
@@ -13,9 +5,9 @@ import unittest
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(BASE_DIR, "spark"))
 
-from wiki_regex import (parse_page, food_record, parse_infobox, clean_value, split_list,  # noqa: E402
+from wiki_regex import (parse_page, food_record, parse_infobox, clean_value, split_list,
                         strip_templates, abstract)
-from join_keys import normalize, ngrams, cuisine_keys  # noqa: E402
+from join_keys import normalize, ngrams, cuisine_keys, ingredient_key
 
 PAGES_DIR = os.path.join(BASE_DIR, "tests", "wiki_pages")
 
@@ -73,6 +65,41 @@ class TestFoodRecord(unittest.TestCase):
 
     def test_not_food(self):
         self.assertIsNone(food("Anarchism"))
+
+    def test_food_signal(self):
+        self.assertEqual(food("Gazpacho")["food_signal"], "infobox")
+        self.assertEqual(food("Spaghetti")["food_signal"], "category")
+
+    def test_ingredient_and_drink_categories(self):
+        for category in ["Herbs", "Indian spices", "Leaf vegetables", "Dairy products", "Soft drinks",
+                         "Cocktails with gin", "Edible nuts and seeds", "Fruits originating in East Asia"]:
+            with self.subTest(category=category):
+                page = {"page_id": 1, "title": "X", "text": f"'''X''' is something.\n[[Category:{category}]]"}
+                self.assertEqual(food_record(page)["food_signal"], "category")
+
+    def test_categories_that_are_not_food(self):
+        for category in ["NUTS 2 statistical regions of the European Union", "Fruit of the Holy Spirit",
+                         "Fruit flies", "Edible plants", "Edible oil chemistry", "Metaphors referring to fruit"]:
+            with self.subTest(category=category):
+                page = {"page_id": 1, "title": "X", "text": f"'''X''' is something.\n[[Category:{category}]]"}
+                self.assertIsNone(food_record(page))
+
+    def test_food_by_first_sentence(self):
+        for title, sentence in [("Bock", "is a strong German beer, usually a dark lager."),
+                                ("Vodka", "is a clear distilled alcoholic beverage."),
+                                ("Aspartame", "is an artificial, non-saccharide sweetener commonly used in foods.")]:
+            with self.subTest(title=title):
+                page = {"page_id": 1, "title": title, "text": f"'''{title}''' {sentence}"}
+                self.assertEqual(food_record(page)["food_signal"], "definition")
+
+    def test_first_sentence_not_food(self):
+        for title, sentence in [("Amanda Hesser", "is an American food writer and cookbook author."),
+                                ("Raku ware", "is a type of Japanese pottery used in tea ceremonies."),
+                                ("Ceres Brewery", "was a beer and soft drink producing facility in Denmark."),
+                                ("Thunderbird", "is a mythological birdlike spirit in North American culture.")]:
+            with self.subTest(title=title):
+                page = {"page_id": 1, "title": title, "text": f"'''{title}''' {sentence}"}
+                self.assertIsNone(food_record(page))
 
     def test_gazpacho(self):
         rec = food("Gazpacho")
@@ -152,6 +179,10 @@ class TestCleaning(unittest.TestCase):
         self.assertEqual(clean_value("[[Olive oil|oil]], ''salt''<ref>x</ref> <!-- note -->"), "oil, salt")
         self.assertEqual(clean_value("[[Spain]]<br>[[Portugal]]"), "Spain, Portugal")
 
+    def test_flag_and_template_parameters_removed(self):
+        self.assertEqual(clean_value("[[File:Flag of Romania.svg|25px|link=Cuisine of Romania]] [[Romania]]"), "Romania")
+        self.assertEqual(split_list("Puff pastry, italic=no"), ["Puff pastry"])
+
     def test_split_list(self):
         self.assertEqual(split_list("water, olive oil and garlic (raw); other"), ["water", "olive oil", "garlic"])
 
@@ -182,6 +213,8 @@ class TestJoinKeys(unittest.TestCase):
         self.assertTrue(grams["fried rice"])
         self.assertNotIn("chicken", grams)
         self.assertNotIn("rosemary", {g for g, _, _ in ngrams("Sea bass fillet with rosemary")})
+        heads = [g for g, _, head in ngrams("Chicken chasseur for a crowd") if head]
+        self.assertIn("chicken chasseur", heads)
 
     def test_cuisine_keys(self):
         self.assertEqual(cuisine_keys("French"), ["french cuisine"])
@@ -189,6 +222,12 @@ class TestJoinKeys(unittest.TestCase):
                          ["thai cuisine", "south east asian cuisine", "southeast asian cuisine"])
         self.assertEqual(cuisine_keys("East European"), ["eastern european cuisine"])
         self.assertEqual(cuisine_keys(None), [])
+
+    def test_ingredient_key(self):
+        self.assertEqual(ingredient_key("double_cream"), "double cream")
+        self.assertEqual(ingredient_key("cocoa"), "cocoa bean")
+        self.assertEqual(ingredient_key("whipping_cream"), "cream")
+        self.assertIsNone(ingredient_key("mince"))
 
 
 if __name__ == "__main__":

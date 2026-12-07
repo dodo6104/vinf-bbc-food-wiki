@@ -1,11 +1,3 @@
-"""Spark job: crawled HTML recipes -> Parquet.
-
-    spark/run.sh recipes_extract.py /app/data/recipes /app/data/spark/recipes
-
-Uses the SAME regexes as part 1 (extractor.extract), only in parallel:
-every HTML file is one row and Spark distributes them among the workers.
-The original extractor.py / recipes.tsv stay unchanged (for comparison).
-"""
 import os
 import sys
 import time
@@ -20,7 +12,6 @@ LIST_FIELDS = {"diets", "ingredients", "ingredient_ids", "instructions", "relate
 
 
 def to_row(path):
-    """Read one HTML file and extract the recipe with the part-1 regexes."""
     name = os.path.basename(path)
     with open(path, "rb") as f:
         content = f.read()
@@ -39,10 +30,6 @@ def main(recipes_dir, out_dir):
     t0 = time.time()
     spark = SparkSession.builder.appName("recipes_extract").getOrCreate()
 
-    # Spark/Hadoop file readers skip names starting with "_" (treated as hidden),
-    # which would lose 13 recipes (e.g. _schichttorte_49934.html).
-    # So the list of paths is distributed among the workers and each worker reads
-    # its files itself (the project folder is mounted on every worker).
     paths = sorted(
         os.path.join(recipes_dir, f) for f in os.listdir(recipes_dir) if f.endswith(".html")
     )

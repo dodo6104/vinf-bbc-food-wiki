@@ -1,0 +1,227 @@
+===== Porovnanie top 10: starý index vs. Lucene =====
+
+==== 1. Slow cooker chicken dishes rated above 4 ====
+
+<code>
+starý:  python main.py search "Slow cooker chicken dishes rated above 4"
+Lucene: docker compose run --rm app python main.py lsearch "Slow cooker chicken dishes rated above 4"
+</code>
+
+^ # ^ starý index ^ Lucene ^
+| 1 | Slow cooker butter chicken | Slow cooker chicken stew [Chicken mull] |
+| 2 | <color red>Slow cooker macaroni cheese</color> | Slow cooker chicken curry [Chicken curry] |
+| 3 | Slow cooker roast chicken | Slow cooker chicken soup [Chicken soup] |
+| 4 | Slow cooker chicken cacciatore | Slow cooker chicken pho [Pho] |
+| 5 | <color red>Slow cooker barbecue-style pork chops</color> | Healthy slow cooker chicken [Chicken as food] |
+| 6 | <color red>Slow cooker meatballs in tomato sauce</color> | Slow cooker chicken shawarma [Shawarma] |
+| 7 | Slow cooker honey and garlic chicken | Slow cooker chicken tikka masala [Chicken tikka masala] |
+| 8 | <color red>Slow cooker lamb shanks</color> | Slow cooker chicken noodle soup [Chicken soup] |
+| 9 | Slow cooker honey mustard chicken | Slow cooker chicken pie filling [Pie] |
+| 10 | <color red>Slow cooker sausage casserole</color> | Slow cooker chicken casserole with dumplings [Casserole] |
+
+**Lepší: Lucene (10/10 vs. 5/10).** Lucene rozpozná „rated above 4“ a zmení ho na filter ''rating > 4'' (Range). Všetky výsledky sú kuracie jedlá v slow cookeri s hodnotením nad 4. Frázový bonus posunul hore recepty, kde je „slow cooker chicken“ vedľa seba (soup, pho, shawarma…). Starý index hodnotenie nepozná, „rated“ hľadá ako obyčajné slovo a polovica výsledkov je bez kuraťa (macaroni cheese, bravčové kotlety, jahňacie, klobásy). Tie dostali body len za „slow cooker“.
+
+==== 2. Slow cooker chicken dishes with prep time under 20 minutes ====
+
+<code>
+starý:  python main.py search "Slow cooker chicken dishes with prep time under 20 minutes"
+Lucene: docker compose run --rm app python main.py lsearch "Slow cooker chicken dishes with prep time under 20 minutes"
+</code>
+
+^ # ^ starý index ^ Lucene (0 výsledkov) ^
+| 1 | Slow cooker butter chicken | – |
+| 2 | <color red>Slow cooker macaroni cheese</color> | – |
+| 3 | Slow cooker roast chicken | – |
+| 4 | Slow cooker chicken cacciatore | – |
+| 5 | <color red>Slow cooker barbecue-style pork chops</color> | – |
+| 6 | <color red>Slow cooker meatballs in tomato sauce</color> | – |
+| 7 | Slow cooker honey and garlic chicken | – |
+| 8 | Slow cooker pulled chicken tacos | – |
+| 9 | <color red>Slow cooker lamb shanks</color> | – |
+| 10 | Slow cooker honey mustard chicken | – |
+
+**Nedá sa zodpovedať.** Lucene dopyt pochopil správne a vytvoril filter ''prep_minutes ≤ 20''. BBC však uvádza čas prípravy len v pásmach a v štruktúrovaných dátach dáva hornú hranicu pásma: „less than 30 mins“ = ''PT30M'' (7 321 receptov), „30 mins to 1 hour“ = ''PT1H'' atď. Najmenší možný čas je teda 30 minút a filter nemôže nájsť nič. Starý index čas ignoruje a vráti rovnaké výsledky ako pri dopyte 1, čo nie je správna odpoveď, len ignorovanie podmienky.
+
+==== 3. French chicken dishes with mushrooms and wine ====
+
+<code>
+starý:  python main.py search "French chicken dishes with mushrooms and wine"
+Lucene: docker compose run --rm app python main.py lsearch "French chicken dishes with mushrooms and wine"
+</code>
+
+^ # ^ starý index ^ Lucene ^
+| 1 | <color red>Wild mushroom soup</color> | Poached chicken in white wine [White wine] |
+| 2 | <color red>Creamy mushroom sauce</color> | Coq au vin blanc [French wine] |
+| 3 | Leftover chicken and mushroom risotto | <color red>Creamy mushroom sauce [Mushroom sauce]</color> |
+| 4 | Chicken and mushroom casserole | <color red>Roast pear and poached pear in white wine [White wine]</color> |
+| 5 | <color red>French dressing</color> | Chicken chasseur for a crowd [Chicken chasseur] |
+| 6 | <color red>Creamy mushrooms on toast</color> | Stuffed chicken legs with mushrooms and cheese [Chicken as food] |
+| 7 | <color red>Pasta with mushrooms and pine nuts</color> | Slow cooker chicken chasseur [Chicken chasseur] |
+| 8 | <color red>Vegan mushroom risotto</color> | Coq au vin with crème fraîche mash [Coq au vin] |
+| 9 | <color red>Easy mushroom soup</color> | Cheat's chicken bourguignon |
+| 10 | <color red>Creamy mushroom tagliatelle</color> | Chicken chasseur [Chicken chasseur] |
+
+**Lepší: Lucene (8/10 vs. 2/10).** „French“ sa cez ''resources/demonyms.json'' zmení na filter ''cuisine:french OR wiki_cuisine:french OR origin_exact:France''. Tretia podmienka je z Wikipédie: chicken chasseur a coq au vin prejdú vďaka pôvodu jedla (France), aj keď BBC pri recepte kuchyňu neuvádza. Lucene nájde tri varianty chicken chasseur, coq au vin aj coq au vin blanc. Šum: hruška pečená v bielom víne – po rozšírení jedál má recept jedlo „White wine“ (názov končí slovom wine), takže dostane body za „wine“ v poli ''dish''. Starý index berie „french“ ako slovo v texte, nájde „French dressing“ a inak hlavne hubové jedlá bez kuraťa.
+
+==== 4. poulet chasseur ====
+
+<code>
+starý:  python main.py search "poulet chasseur"
+Lucene: docker compose run --rm app python main.py lsearch "poulet chasseur"
+</code>
+
+^ # ^ starý index ^ Lucene ^
+| 1 | Slow cooker chicken chasseur | Chicken chasseur [Chicken chasseur] |
+| 2 | Chicken chasseur for a crowd | Slow cooker chicken chasseur [Chicken chasseur] |
+| 3 | Chicken chasseur | Chicken chasseur for a crowd [Chicken chasseur] |
+| 4 | Poulet sauté au vinaigre | Hunter's chicken [Chicken chasseur] |
+| 5 | <color red>Roast chicken with waffles</color> | Poulet sauté au vinaigre |
+| 6 | – | [wiki] Chasseur (sauce) |
+| 7 | – | <color red>Chicken schnitzel with fried eggs and parsley salad [Schnitzel]</color> |
+| 8 | – | <color red>Chicken schnitzel [Schnitzel]</color> |
+| 9 | – | [wiki] Poulet au fromage |
+| 10 | – | [wiki] Chicken Marengo |
+
+**Lepší: Lucene v top 5 (5/5 vs. 4/5).** Lucene hľadá „poulet chasseur“ aj v poli ''dish_alias'', kde sú iné mená jedla z Wikipédie (alternate_name a redirecty: poulet chasseur, hunter's chicken). Vďaka tomu nájde aj „Hunter's chicken“, hoci v jeho texte „poulet“ ani „chasseur“ nie je. Starý index ho nenájde, lebo BBC recepty slovo „poulet“ nepoužívajú. Od 6. miesta sa ukazujú aj články Wikipédie bez receptu (Chasseur sauce, Chicken Marengo) s polovičnou váhou, takže sú pod všetkými relevantnými receptami.
+
+==== 5. chicken chasseur ====
+
+<code>
+starý:  python main.py search "chicken chasseur"
+Lucene: docker compose run --rm app python main.py lsearch --like-dish "chicken chasseur"
+</code>
+
+^ # ^ starý index ^ Lucene ^
+| 1 | Slow cooker chicken chasseur | Love in a transit (coq au vin) |
+| 2 | Chicken chasseur for a crowd | Beef bourguignon [Beef bourguignon] |
+| 3 | Chicken chasseur | Beef stroganoff and rice |
+| 4 | Romesco chicken one-pot stew | Chicken chasseur [Chicken chasseur] |
+| 5 | <color red>Chicken skewers</color> | Coq au vin pie [Pie] |
+| 6 | <color red>Thai roast chicken</color> | Slow-braised ox cheek with confit garlic, mushrooms and French beans |
+| 7 | <color red>Chicken teriyaki</color> | <color red>Hot dog with fries and gravy [Hot dog]</color> |
+| 8 | <color red>Brine for chicken</color> | <color red>Roast chicken with waffles [Roast chicken]</color> |
+| 9 | <color red>Easy tandoori chicken</color> | Brill with glazed shallots, mushroom sauce and garlic kale |
+| 10 | <color red>Quick chicken curry</color> | <color red>All-in-one turkey [Turkey as food]</color> |
+
+**Rôzne otázky.** Otázka z 1. časti znie „recepty s hlavnými ingredienciami chicken chasseur“. Starý index ju nevie zodpovedať: hľadá text „chicken chasseur“ a od 4. miesta vracia hocijaké kuracie jedlo. Lucene (''--like-dish'') nájde jedlo na Wikipédii, zoberie jeho hlavné ingrediencie z infoboxu (chicken, mushrooms, tomatoes, onions, shallots, wine) a hľadá recepty, ktoré majú aspoň 3 zo 6 (''ConstantScoreQuery'' za každú ingredienciu, ''minimumShouldMatch = 3''). Top 5 je veľmi dobrá: coq au vin, beef bourguignon, beef stroganoff sú jedlá s rovnakým základom. Od 7. miesta pribúda šum (hot dog, morka), lebo tieto recepty majú v ingredienciách cibuľu, huby a víno, ale sú to iné jedlá.
+
+==== 6. chocolate cake without eggs ====
+
+<code>
+starý:  python main.py search "chocolate cake without eggs"
+Lucene: docker compose run --rm app python main.py lsearch "chocolate cake without eggs"
+</code>
+
+^ # ^ starý index ^ Lucene ^
+| 1 | <color red>Easy chocolate cake</color> | Vegan chocolate cake [Chocolate cake] |
+| 2 | <color red>Rich chocolate almond cake</color> | Eggless chocolate cake [Chocolate cake] |
+| 3 | <color red>Cherry and chocolate mug cake</color> | Dark and sumptuous chocolate cake [Chocolate cake] |
+| 4 | <color red>Fudgy chocolate cake</color> | Sticky chocolate cake [Chocolate cake] |
+| 5 | <color red>Easy chocolate loaf cake</color> | Chocolate biscuit cake [Biscuit cake] |
+| 6 | <color red>Salted chocolate cake</color> | Chocolate crispy cakes [Cake] |
+| 7 | <color red>White chocolate wedding cake</color> | Chocolate fridge cake [Cake] |
+| 8 | <color red>Chocolate sponge cake</color> | Chocolate cornflake cakes [Cake] |
+| 9 | <color red>Hazelnut, chocolate and raspberry cake with chocolate cream</color> | Chocolate bar fridge cake [Cake] |
+| 10 | <color red>5 ingredient chocolate cake</color> | Vegan chocolate and beetroot cake [Beetroot cake] |
+
+**Lepší: Lucene (10/10 vs. 0/10).** Lucene zmení „without eggs“ na MUST_NOT: recept s „egg“ v ingredienciách alebo v názve sa vyradí. Výsledkom sú vegánske a bezvaječné koláče a nepečené čokoládové koláče (fridge cake, crispy cakes). Starý index spojí „without eggs“ do výrazu ''egg_free'', ktorý len pridáva body. Recepty s vajcami nevyradí, takže vráti bežné čokoládové koláče, ktoré vajcia obsahujú.
+
+==== 7. vegan pasta ====
+
+<code>
+starý:  python main.py search "vegan pasta"
+Lucene: docker compose run --rm app python main.py lsearch "vegan pasta"
+</code>
+
+^ # ^ starý index ^ Lucene ^
+| 1 | Creamy chargrilled pepper and mushroom pasta | Pasta e ceci [Pasta e ceci] |
+| 2 | Gochujang pasta | Gochujang pasta [Pasta] |
+| 3 | Vegan creamy mushroom pasta | Vegan meatball one-pot pasta [One pot pasta] |
+| 4 | <color red>Bacon and kale pasta</color> | Courgette and pea pasta [Pasta] |
+| 5 | Sicilian pasta with tomatoes, garlic and almonds | Vegan pasta bake [Gratin] |
+| 6 | Vegan carbonara | Creamy mushroom pasta [Pasta] |
+| 7 | <color red>Pasta with tuna and rocket</color> | Courgette chilli pasta [Pasta] |
+| 8 | <color red>Tuna and olive pasta</color> | Vegan creamy mushroom pasta [Pasta] |
+| 9 | Avocado pasta with peas and mint | Pepper, tomato and basil pasta [Pasta] |
+| 10 | <color red>Spinach and ricotta pasta</color> | Avocado pasta with peas and mint [Pasta] |
+
+**Lepší: Lucene (10/10 vs. 6/10).** Lucene rozpozná „vegan“ ako diétu a zmení ho na filter ''diet:vegan'' (TermQuery na KeywordField). Prejdú len recepty, ktoré majú na BBC štítok vegan, a poradie určuje len slovo „pasta“. Starý index berie „vegan“ ako obyčajné slovo. Vráti aj cestoviny so slaninou, tuniakom a ricottou, ktoré dostali body za „pasta“ a slovo „vegan“ sa v nich vyskytlo napr. v popise alebo štítkoch.
+
+==== 8. garlic butter prawns ====
+
+<code>
+starý:  python main.py search "garlic butter prawns"
+Lucene: docker compose run --rm app python main.py lsearch "garlic butter prawns"
+</code>
+
+^ # ^ starý index ^ Lucene ^
+| 1 | Prawns with garlic butter | Prawns with garlic butter [Prawn] |
+| 2 | Spanish garlic prawns | Spanish garlic prawns [Prawn] |
+| 3 | Zesty chilli tiger prawns | Garlic and chilli prawns [Prawn] |
+| 4 | Miso prawns with coriander | Singapore butter prawns [Prawn] |
+| 5 | Sautéed giant prawns with garlic and chilli | Garlic and paprika prawns [Prawn] |
+| 6 | Lemon prawn gratin | <color red>Rosemary and garlic bread [Garlic bread]</color> |
+| 7 | Garlic and chilli prawns | Jumbo prawns with tomatoes and garlic [Prawn] |
+| 8 | Chargrilled sweet and sour prawns | Tandoori king prawns with butter sauce [Prawn] |
+| 9 | Prawn cocktail with grapefruit | Prawn toast with quick sweet chilli sauce [Shrimp toast] |
+| 10 | Prawns pil pil | Prawn toast with sweet and sour chilli sauce [Shrimp toast] |
+
+**Podobné (10/10 vs. 9/10).** Bežný dopyt bez filtrov, kde stačí text BBC. Oba indexy majú na prvých dvoch miestach to isté. Lucene má v top 5 len recepty s krevetami, kde je naozaj cesnak alebo maslo (Singapore butter prawns, Garlic and paprika prawns) – po rozšírení jedál majú recepty s krevetami jedlo „Prawn“. Cesnakový chlieb kleslo zo 4. na 6. miesto; dostal sa tam cez wiki pole ''dish'' (Garlic bread).
+
+==== 9. mary berry scones ====
+
+<code>
+starý:  python main.py search "mary berry scones"
+Lucene: docker compose run --rm app python main.py lsearch "mary berry scones"
+</code>
+
+^ # ^ starý index ^ Lucene ^
+| 1 | Mary Berry's scones | Mary Berry's scones [Scone] |
+| 2 | Plain scones with jam and cream | Mary Berry's drop scones [Pancake] |
+| 3 | Sultana scones | <color red>Mary Berry's pavlova</color> |
+| 4 | Easy scones | <color red>Mary Berry's trifle</color> |
+| 5 | Crab scones | <color red>Mary Berry's stuffing</color> |
+| 6 | Easy fruit scones | <color red>Mary Berry's stollen</color> |
+| 7 | Chocolate and orange scones | Tattie scones [Tattie scone] |
+| 8 | <color red>Mary Berry's celeriac remoulade</color> | <color red>Mary Berry's queen of puddings</color> |
+| 9 | Scones three ways | <color red>Mary Berry's mince pies</color> |
+| 10 | Scones with dulce de leche | <color red>Mary Berry's Christmas pudding</color> |
+
+**Lepší: starý index (9/10 vs. 3/10).** Prvý výsledok je v oboch indexoch rovnaký. V Lucene majú tri slová dopytu rovnakú váhu a „mary“ a „berry“ sú v názve mnohých receptov („Mary Berry's pavlova“, pole ''name'' s váhou 3) aj v poli ''author''. Dve slová z troch tak prebijú „scone“ a Lucene vracia iné recepty Mary Berry. Starý index normalizuje skóre dĺžkou dokumentu a „scone“ je vzácnejšie slovo (vyššie idf), takže vyhrávajú scones. Presnejší dopyt pre Lucene je ''author:"mary berry" AND scone*'', ktorý vráti len scones od Mary Berry.
+
+==== 10. chiken currry (preklep) ====
+
+<code>
+starý:  python main.py search "chiken currry"
+Lucene: docker compose run --rm app python main.py lsearch "chiken~ currry~"
+</code>
+
+^ # ^ starý index ^ Lucene ^
+| 1 | <color red>Indian fish curry</color> | Easy Chinese chicken curry [Curry] |
+| 2 | – | Dad's Chinese chicken curry [Curry] |
+| 3 | – | Easy chicken curry [Chicken curry] |
+| 4 | – | Maylasian chicken curry [Chicken curry] |
+| 5 | – | Thai chicken curry [Chicken curry] |
+| 6 | – | Jungle chicken curry with rice [Chicken curry] |
+| 7 | – | 1970s-style chicken curry [Chicken curry] |
+| 8 | – | Jamaican chicken curry [Chicken curry] |
+| 9 | – | Mild chicken curry [Chicken curry] |
+| 10 | – | Chicken curry for one [Chicken curry] |
+
+**Lepší: Lucene (10/10 vs. 0/1).** Lucene používa FuzzyQuery s Levenshteinovou vzdialenosťou ≤ 2: „chiken“ nájde „chicken“ (1 úprava) a „currry“ nájde „curry“ (1 úprava). Všetkých 10 výsledkov je kuracie kari. Starý index hľadá len presné slová. „chiken“ ani „currry“ v jeho slovníku nie sú, takže nájde jediný recept, ktorý sa nejako zhodol, a ten nesedí.
+
+==== Súhrn ====
+
+^ dopyt ^ lepší ^ prečo ^
+| Slow cooker chicken rated above 4 | Lucene | filter hodnotenia (Range) |
+| … prep time under 20 minutes | nikto | BBC má čas len v pásmach, najmenej 30 min |
+| French chicken with mushrooms and wine | Lucene, výrazne | filter národnosti + pôvod z Wikipédie |
+| poulet chasseur | Lucene (top 5) | alias z Wikipédie → Hunter's chicken |
+| chicken chasseur | iná otázka | Lucene: ingrediencie jedla z Wikipédie |
+| chocolate cake without eggs | Lucene, výrazne | MUST_NOT |
+| vegan pasta | Lucene | filter diéty (TermQuery) |
+| garlic butter prawns | podobné | starý 10/10, Lucene 9/10 (cesnakový chlieb na 6. mieste) |
+| mary berry scones | starý index | meno autorky prebilo hľadané slovo |
+| chiken currry | Lucene, výrazne | FuzzyQuery |
+
+Lucene vyhral 6 dopytov, starý index 1, pri jednom sú podobné, jeden sa s dátami BBC zodpovedať nedá a pri jednom indexy odpovedajú na inú otázku. Lucene vyhráva vďaka filtrom (hodnotenie, diéta, národnosť), vylúčeniam (MUST_NOT), fuzzy a poliam z Wikipédie. Prehráva pri jednoduchých textových dopytoch, kde jedno silné pole (autor, pripojené wiki jedlo) prebije hľadané slovo.

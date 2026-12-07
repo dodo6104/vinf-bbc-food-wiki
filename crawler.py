@@ -1,8 +1,3 @@
-"""BFS crawler of BBC Food recipes.
-
-The frontier is kept on disk (links.txt + index.txt), so the crawl can be stopped and resumed.
-Only recipe pages are saved; other pages (chefs, collections, A-Z lists) are used to find links.
-"""
 import os
 import re
 import json
@@ -23,15 +18,14 @@ RE_FOOD = re.compile(r'href="(?:https?://www\.bbc\.co\.uk)?(/food(?:/[a-z0-9_\-]
 RE_RECIPE = re.compile(r'^/food/recipes/[a-z0-9_\-]+_\d+$')
 RE_DISALLOWED = re.compile(r'^/food/(favourites|(menus|recipes)/[^/]+/shopping-list)')
 
-RETRY_STATUS = {429, 500, 502, 503, 504}  # only these are worth retrying
-SLEEP = (0.5, 1.0)  # random pause between requests in seconds (~1-2 requests/s)
+RETRY_STATUS = {429, 500, 502, 503, 504}
+SLEEP = (0.5, 1.0)
 
 session = requests.Session()
 session.headers.update(HEADERS)
 
 
 def fetch(path, retries=3):
-    """Download one page -> (html or None, request metadata)."""
     meta = {"url": BASE + path}
     for attempt in range(1, retries + 1):
         meta["attempts"] = attempt
@@ -50,7 +44,7 @@ def fetch(path, retries=3):
             time.sleep(random.uniform(*SLEEP))
             if r.status_code == 200:
                 if "charset" not in meta["content_type"].lower():
-                    r.encoding = "utf-8"  # BBC sends no charset; without this "½" becomes "Â½"
+                    r.encoding = "utf-8"
                 return r.text, meta
             if r.status_code not in RETRY_STATUS:
                 return None, meta
@@ -70,14 +64,12 @@ def recipe_file(path):
 
 
 def write_atomic(file, text):
-    # write to .tmp first, so an interrupted crawl never leaves a half-written file
     with open(file + ".tmp", "w", encoding="utf-8") as f:
         f.write(text)
     os.replace(file + ".tmp", file)
 
 
 def load_state():
-    """Frontier from disk -> (links, index of the next link to process)."""
     if os.path.exists(LINKS_FILE):
         with open(LINKS_FILE, encoding="utf-8") as f:
             links = [line.strip() for line in f if line.strip()]
@@ -131,14 +123,12 @@ def crawl(max_pages=None):
             file = recipe_file(path)
 
             if is_recipe and os.path.exists(file):
-                # already downloaded (resumed crawl): only extract links again
                 with open(file, encoding="utf-8") as f:
                     html = f.read()
                 meta = None
             else:
                 html, meta = fetch(path)
                 if html is not None:
-                    # a recipe is saved under its URL after redirects -> no duplicates
                     final = meta["final_url"].replace(BASE, "", 1).split("#")[0].rstrip("/")
                     if final != path:
                         seen.add(final)
